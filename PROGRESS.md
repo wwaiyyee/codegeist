@@ -13,3 +13,6 @@
 - forge lint -e development --approve MAJOR_VERSION_RULE passed. forge deploy -e development --approve MAJOR_VERSION_RULE --non-interactive deployed 3.0.0 after moving noEmit to the typecheck command. forge install --upgrade --non-interactive --confirm-scopes --site one-atlas-z3g5r.atlassian.net --product jira --environment development succeeded. Google egress means this version lacks Runs on Atlassian eligibility.
 - Observed the installed CLSD project page. Jira returned no active versions. Synthetic structured response verified with 34 tokens on gemini-3.5-flash-lite (Google redirects gemini-2.5-flash). No Jira data sent to Google by the probe.
 - Next: Phase 2 context collector and labeled demo release. Keep the initial USD 5 ceiling, temperature 0.2, max 4096 output tokens, two concurrent calls and two transient retries. Verify data handling before using actual issue text.
+
+## Phase 2 · development 3.1.0
+npm run typecheck, npm test (9 passing), npm run build, forge lint and forge deploy -e development --non-interactive succeeded. Confirmed membership checks, missing fields and snapshot fingerprints in tests. The available service desk has no active release, so populated Jira preview verification is pending. Next add explicit per-assessment confirmation, bounded jobs and deterministic policy.

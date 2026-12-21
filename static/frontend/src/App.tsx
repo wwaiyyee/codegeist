@@ -1,3 +1,4 @@
+import {Preview} from './Preview';
 import { useEffect, useState } from 'react';
 import { invoke } from '@forge/bridge';
 import Button from '@atlaskit/button/default/button';
@@ -42,6 +43,7 @@ export default function App() {
             {page.items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
           {selected && <p>{selected.released ? 'Released' : 'Unreleased'} · {selected.releaseDate || 'No release date set'}</p>}
+          {selected && <Preview key={id} releaseId={id}/>}
         </> : <p>No active versions found. Create a version in Jira Releases, then refresh.</p>}
       </>}
     </section>

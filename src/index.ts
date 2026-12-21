@@ -43,4 +43,18 @@ resolver.define('checkInference', async ({ context }) => {
     return failure;
   }
 });
+
+import { request } from './contracts';
+import { contextFor } from './integrations/jira';
+import { digest } from './integrations/context';
+resolver.define('previewRelease',async ({context,payload})=>{
+  const project=identity.parse(context).extension.project.id;
+  const {releaseId}=request.parse(payload);
+  try {
+    const data=await contextFor(project,releaseId);
+    return {data,hash:digest(data)};
+  }catch(e){
+    return {error:e instanceof Error && e.message==='Rate limited'?'Jira rate limit reached. Retry in a minute.':'Release unavailable. Refresh and check project access.'};
+  }
+});
 export const handler = resolver.getDefinitions();
