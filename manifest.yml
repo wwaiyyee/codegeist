@@ -5,7 +5,14 @@ modules:
       resolver:
         function: resolver
       title: Genesis
+  consumer:
+    - key: genesis-consumer
+      queue: genesis-work
+      function: genesis-worker
   function:
+    - key: genesis-worker
+      handler: index.worker
+      timeoutSeconds: 120
     - key: resolver
       handler: index.handler
 resources:

@@ -57,4 +57,7 @@ resolver.define('previewRelease',async ({context,payload})=>{
     return {error:e instanceof Error && e.message==='Rate limited'?'Jira rate limit reached. Retry in a minute.':'Release unavailable. Refresh and check project access.'};
   }
 });
+import {assessments} from "./orchestration/assessments";
+assessments(resolver);
+export {worker} from "./orchestration/jobs";
 export const handler = resolver.getDefinitions();

@@ -10,3 +10,11 @@ details { border-top:1px solid var(--ds-border); margin-top:24px; padding-top:16
 summary { cursor:pointer; font-weight:600; }
 p { margin-block:12px; max-width:65ch; }
 .issue { padding:16px 0; border-bottom:1px solid var(--ds-border); overflow-wrap:anywhere; }
+nav { display:flex; gap:16px; margin:24px 0; border-bottom:2px solid var(--ds-border); flex-wrap:wrap; }
+nav button { background:none; border:0; padding:10px 0; color:var(--ds-text-subtle); font-weight:600; cursor:pointer; }
+nav [aria-pressed=true] { color:var(--ds-text-selected); border-bottom:3px solid var(--ds-border-selected); margin-bottom:-2px; }
+fieldset { border:0; padding:16px 0; margin-top:24px; }
+textarea { width:100%; box-sizing:border-box; min-height:74px; background:var(--ds-background-input); border:1px solid var(--ds-border-input); color:inherit; padding:8px; }
+fieldset label { margin:12px 0; max-width:72ch; }
+.scroll { overflow:auto; }
+td, th { padding:10px 8px; vertical-align:top; border-bottom:1px solid var(--ds-border); }

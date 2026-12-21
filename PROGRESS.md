@@ -16,3 +16,6 @@
 
 ## Phase 2 · development 3.1.0
 npm run typecheck, npm test (9 passing), npm run build, forge lint and forge deploy -e development --non-interactive succeeded. Confirmed membership checks, missing fields and snapshot fingerprints in tests. The available service desk has no active release, so populated Jira preview verification is pending. Next add explicit per-assessment confirmation, bounded jobs and deterministic policy.
+
+## Phase 3 · development 3.2.0
+Typecheck, 11 tests, build, Forge lint and development deploy passed. Queue stages use a typed state machine so each Forge event persists exactly one stage before handing off. LangGraph is not used. The preview fingerprint excludes timestamps, includes release and visible issue contents, and is rechecked at confirmation. No live release sent. Report and history verification pending a populated release.

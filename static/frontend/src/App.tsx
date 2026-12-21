@@ -1,3 +1,4 @@
+import {History} from './Report';
 import {Preview} from './Preview';
 import { useEffect, useState } from 'react';
 import { invoke } from '@forge/bridge';
@@ -8,6 +9,7 @@ type Page = {items: Release[]; truncated: boolean} | {error: string};
 type Check = {model: string; tokens: number | null} | {error: string};
 
 export default function App() {
+  const [tab,select]=useState("Release intelligence");
   const [page, setPage] = useState<Page>();
   const [id, choose] = useState('');
   const [checking, setChecking] = useState(false);
@@ -32,7 +34,8 @@ export default function App() {
   const selected = page && 'items' in page && page.items.find(item => item.id === id);
   return <main>
     <header><h1>Genesis</h1><Button onClick={refresh} isDisabled={!page}>Refresh releases</Button></header>
-    <h2>Release intelligence</h2>
+    <nav aria-label="Genesis views">{['Release intelligence','History'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>select(t)}>{t}</button>)}</nav>
+    {tab==='History'?<History/>:<>
     <section aria-live="polite">
       {!page ? <p>Loading Jira releases…</p> : 'error' in page ? <p role="alert">{page.error}</p> : <>
         {page.truncated && <p>Only part of the release list is available. Archived versions are hidden.</p>}
@@ -52,6 +55,6 @@ export default function App() {
       <p>Checks structured output using synthetic data only. No Jira content is sent. Successful results are cached. Google may charge for a new test.</p>
       <Button onClick={check} isDisabled={checking}>Check connection</Button>
       <p role="status">{checking ? 'Checking Gemini…' : message}</p>
-    </details>
+    </details></>}
   </main>;
 }
