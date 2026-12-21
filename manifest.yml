@@ -4,13 +4,13 @@ modules:
       resource: main
       resolver:
         function: resolver
-      title: genesis
+      title: Genesis
   function:
     - key: resolver
       handler: index.handler
 resources:
   - key: main
-    path: static/hello-world/build
+    path: static/frontend/build
 app:
   runtime:
     name: nodejs26.x
