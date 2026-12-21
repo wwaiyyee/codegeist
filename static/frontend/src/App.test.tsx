@@ -114,3 +114,37 @@ test.each(["eligible", "rejected"])(
     } else expect(approve).toBeNull();
   },
 );
+
+test("a blank project can refresh into a new version without allowing empty assessments", async () => {
+  let available = false;
+  mock.mockImplementation(async (name) => {
+    if (name === "getActiveVersion") return { version, reviewer: false };
+    if (name === "listReleases")
+      return { items: available ? [{ id: "97", name: "New version" }] : [] };
+    if (name === "previewRelease")
+      return {
+        hash: "empty",
+        limits: { issues: 12, excerpt: 360 },
+        data: {
+          issues: [],
+          missingSources: ["No visible issues"],
+          retrievedAt: new Date().toISOString(),
+        },
+      };
+    throw Error(name);
+  });
+  render(<App />);
+  expect(await screen.findByText(/No active versions/)).toBeTruthy();
+  expect(screen.queryByLabelText("Release")).toBeNull();
+  available = true;
+  fireEvent.click(screen.getByText("Refresh releases"));
+  fireEvent.change(await screen.findByLabelText("Release"), {
+    target: { value: "97" },
+  });
+  expect(await screen.findByText("No visible issues")).toBeTruthy();
+  expect(screen.queryByText("Analyze release")).toBeNull();
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(mock.mock.calls.map(([name]) => name)).not.toContain(
+    "startAssessment",
+  );
+});

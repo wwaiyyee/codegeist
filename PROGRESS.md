@@ -82,3 +82,9 @@ The attempt counter advanced from 17 to 44, matching three proposals plus 24 sco
 - The lab exposes current development memory and the frozen input summary for new proposals. Only comparable development runs feed learning. A change to verification outputs does not alter the summary. The evaluation dataset, scoring thresholds and manual promotion rules are unchanged.
 - Added conditional guidance for the observed context and testing confusion. Type checking, build, 27 backend and 8 frontend tests and git diff --check passed. No measured improvement is claimed from these checks.
 - Forge lint passed and development 3.12.0 deployed with the conditional generation guidance. New live inference requires separate authorization.
+
+## Readiness check · December 22
+
+- Exported commit 357adac to a fresh temporary directory, installed both lockfiles with npm ci, and passed type checking, all 35 existing tests and the frontend build. Forge production lint found no issues. Forge reported a single up-to-date development installation. No production deployment.
+- Added five automated checks using simulated Jira or Forge Bridge responses. They cover a blank project and refresh, empty versions, stale confirmation after membership changes, lost access to stored evidence, administrator versus member permissions, pagination, issue limits and rate limits. The expanded suite passed 31 backend and 9 frontend tests. Type checking, build and git diff --check passed. Third-party source map warnings remain.
+- Browser host unavailable after reconnect attempts. The approved temporary GD version test could not start. No version was created, no issue was changed, and no Gemini call was made. Prior live development evidence used synthetic issues stored in Jira. The new tests do not establish production readiness.
