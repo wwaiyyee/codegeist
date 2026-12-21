@@ -1,0 +1,11 @@
+main { max-width: 800px; padding: var(--ds-space-300,24px) var(--ds-space-100,8px); color: var(--ds-text); }
+header { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+h1, h2 { margin:0; }
+h2 { font:var(--ds-font-heading-medium); margin-block:32px 16px; }
+section { min-height:120px; }
+label, select { display:block; }
+label { font:var(--ds-font-body-small); color:var(--ds-text-subtle); margin-bottom:6px; }
+select { width:min(100%, 460px); padding:8px; color:inherit; background:var(--ds-background-input); border:1px solid var(--ds-border-input); border-radius:var(--ds-radius-small,4px); font:inherit; }
+details { border-top:1px solid var(--ds-border); margin-top:24px; padding-top:16px; }
+summary { cursor:pointer; font-weight:600; }
+p { margin-block:12px; max-width:65ch; }

@@ -6,3 +6,10 @@
 - main matched origin/main at 732bf9e before relocation. Moved the generated Forge project to the repository root and replaced the empty root lockfile. Preserved the app ID and project page module key. implementation.md links to implementation-solo.md.
 - Node 22.23.4, npm 10.9.9. npm run build --prefix static/frontend compiled successfully (legacy tooling warnings). forge lint found no issues. forge install list confirmed development major 2 installed in Jira. No production deployment.
 - Next checkpoint requires a real Jira response and approved structured inference. [Forge LLM pricing](https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-pricing/) has no free allowance. No test results or later phases assumed.
+
+## Phase 1 · verified development checkpoint
+
+- npm run typecheck passed. npm test passed 6 tests. npm run build succeeded with React Scripts, Browserslist and Atlaskit source map warnings. Forge packaging warned about optional supports-color.
+- forge lint -e development --approve MAJOR_VERSION_RULE passed. forge deploy -e development --approve MAJOR_VERSION_RULE --non-interactive deployed 3.0.0 after moving noEmit to the typecheck command. forge install --upgrade --non-interactive --confirm-scopes --site one-atlas-z3g5r.atlassian.net --product jira --environment development succeeded. Google egress means this version lacks Runs on Atlassian eligibility.
+- Observed the installed CLSD project page. Jira returned no active versions. Synthetic structured response verified with 34 tokens on gemini-3.5-flash-lite (Google redirects gemini-2.5-flash). No Jira data sent to Google by the probe.
+- Next: Phase 2 context collector and labeled demo release. Keep the initial USD 5 ceiling, temperature 0.2, max 4096 output tokens, two concurrent calls and two transient retries. Verify data handling before using actual issue text.

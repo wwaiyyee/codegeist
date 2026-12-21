@@ -18,4 +18,13 @@ app:
     architecture: arm64
   id: ari:cloud:ecosystem::app/084f389c-8bce-4180-bdde-cf127e2c6d25
 permissions:
-  scopes: []
+  scopes:
+    - read:jira-work
+    - storage:app
+  content:
+    styles:
+      - unsafe-inline
+  external:
+    fetch:
+      backend:
+        - address: https://generativelanguage.googleapis.com

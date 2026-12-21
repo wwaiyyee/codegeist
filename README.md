@@ -18,3 +18,7 @@ The frontend uses its own npm peer resolution settings for the generated React S
 ## Development
 
 With developer access to this app, run `forge deploy --environment development` after validation. For a new site use `forge install --environment development --product jira --site YOUR-SITE.atlassian.net`. Existing installations need an upgrade for permission changes. Open Genesis from a Jira project. Development installation is separate from judge distribution.
+
+## Checks and inference
+
+Run `npm run typecheck`, `npm test`, and `npm run build`. The backend reads Jira project versions as the current user. The admin connection check sends only a fixed synthetic question to Google and caches the verified response in Forge KVS. Configure with `forge variables set --encrypt --environment development GEMINI_API_KEY` and redeploy. Never commit the value.
