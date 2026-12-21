@@ -56,6 +56,10 @@ export function experiments(r: Resolver) {
           });
         }
       }
+      const used = (await kvs.get<number>("genesis:attempts")) ?? 0;
+      const required = count + ((count + 1) * benchmarkPlan.totalRuns) / 2;
+      if (used + required > attemptLimit)
+        throw Error("Insufficient attempt allowance");
       const focuses =
         count === 1
           ? ["General improvement"]
@@ -95,7 +99,7 @@ export function experiments(r: Resolver) {
         const event = audit(p, actor, "Experiment started", id);
         const k = key(p, "experiment", id);
         tx.set(k, e)
-          .set(historyKey(p, "experiments", id), { id })
+          .set(historyKey(p, "experiments", id), { id, siblings: ids })
           .set(event.k, event.value);
         return e;
       });
@@ -121,11 +125,14 @@ export function experiments(r: Resolver) {
   });
   r.define("listExperiments", async ({ context }) => {
     const { p } = await access(context, true);
-    const refs = await recent<{ id: string }>(key(p, "experiments"));
+    const refs = await recent<{ id: string; siblings?: string[] }>(
+      key(p, "experiments"),
+    );
+    const ids = new Set(
+      refs.slice(0, 10).flatMap((ref) => ref.siblings ?? [ref.id]),
+    );
     const rows = await Promise.all(
-      refs
-        .slice(0, 10)
-        .map((ref) => read<Experiment>(key(p, "experiment", ref.id))),
+      Array.from(ids, (id) => read<Experiment>(key(p, "experiment", id))),
     );
     return {
       attempts: (await kvs.get<number>("genesis:attempts")) ?? 0,

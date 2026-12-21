@@ -190,61 +190,70 @@ export function Lineage({
       {view === "Compare" ? (
         <Comparison trials={trials} selected={selected} choose={choose} />
       ) : stats ? (
-        <div className="scroll">
-          <table>
-            <caption>Recent synthetic evaluations · development scores</caption>
-            <thead>
-              <tr>
-                {[
-                  "Candidate",
-                  "Parent",
-                  "Generation",
-                  "Status",
-                  "Recall",
-                  "Precision",
-                  "Tokens",
-                  "Runs",
-                  "Development change",
-                  "Verification",
-                ].map((v) => (
-                  <th key={v}>{v}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {nodes
-                .filter((n) => n.trial)
-                .map((n) => {
-                  const e = n.trial!;
-                  const held = e.metrics.find((m) => m.split === "held-out");
-                  return (
-                    <tr key={n.id}>
-                      <td>
-                        <button className="line-link" onClick={() => select(n)}>
-                          {(e.candidate?.id ?? e.id).slice(0, 8)}
-                        </button>
-                      </td>
-                      <td>{e.baseline.id.slice(0, 8)}</td>
-                      <td>{n.depth}</td>
-                      <td>{e.status}</td>
-                      <td>{measure(e.metrics[0]?.candidate.recall)}</td>
-                      <td>{measure(e.metrics[0]?.candidate.precision)}</td>
-                      <td>{e.metrics[0]?.candidate.tokens ?? "—"}</td>
-                      <td>{e.runs}</td>
-                      <td>{change(e) || "Unavailable"}</td>
-                      <td>
-                        {held
-                          ? held.reasons?.length
-                            ? "Failed"
-                            : "Passed"
-                          : "Not evaluated"}
-                      </td>
-                    </tr>
-                  );
-                })}
-            </tbody>
-          </table>
-        </div>
+        <>
+          {" "}
+          <Trends nodes={nodes} select={select} />{" "}
+          <div className="scroll">
+            <table>
+              <caption>
+                Recent synthetic evaluations · development scores
+              </caption>
+              <thead>
+                <tr>
+                  {[
+                    "Candidate",
+                    "Parent",
+                    "Generation",
+                    "Status",
+                    "Recall",
+                    "Precision",
+                    "Tokens",
+                    "Runs",
+                    "Development change",
+                    "Verification",
+                  ].map((v) => (
+                    <th key={v}>{v}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {nodes
+                  .filter((n) => n.trial)
+                  .map((n) => {
+                    const e = n.trial!;
+                    const held = e.metrics.find((m) => m.split === "held-out");
+                    return (
+                      <tr key={n.id}>
+                        <td>
+                          <button
+                            className="line-link"
+                            onClick={() => select(n)}
+                          >
+                            {(e.candidate?.id ?? e.id).slice(0, 8)}
+                          </button>
+                        </td>
+                        <td>{e.baseline.id.slice(0, 8)}</td>
+                        <td>{n.depth}</td>
+                        <td>{e.status}</td>
+                        <td>{measure(e.metrics[0]?.candidate.recall)}</td>
+                        <td>{measure(e.metrics[0]?.candidate.precision)}</td>
+                        <td>{e.metrics[0]?.candidate.tokens ?? "—"}</td>
+                        <td>{e.runs}</td>
+                        <td>{change(e) || "Unavailable"}</td>
+                        <td>
+                          {held
+                            ? held.reasons?.length
+                              ? "Failed"
+                              : "Passed"
+                            : "Not evaluated"}
+                        </td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+          </div>
+        </>
       ) : (
         <div
           className="line-canvas"
@@ -568,5 +577,80 @@ function Comparison({
         </table>
       </div>
     </>
+  );
+}
+
+function Trends({
+  nodes,
+  select,
+}: {
+  nodes: Branch[];
+  select: (n: Branch) => void;
+}) {
+  const [metric, setMetric] = useState<"recall" | "precision" | "tokens">(
+    "recall",
+  );
+  const points = nodes
+    .flatMap((n) => {
+      const dev = n.trial?.metrics.find((m) => m.split === "development");
+      if (!dev || n.trial?.check) return [];
+      const parent = dev.baseline[metric],
+        child = dev.candidate[metric];
+      if (parent === null || child === null) return [];
+      return [{ n, parent, child }];
+    })
+    .sort(
+      (a, b) =>
+        a.n.depth - b.n.depth ||
+        String(a.n.trial?.createdAt).localeCompare(
+          String(b.n.trial?.createdAt),
+        ),
+    );
+  const max =
+    metric === "tokens"
+      ? Math.max(1, ...points.flatMap((p) => [p.parent, p.child]))
+      : 1;
+  const format = (value: number) =>
+    metric === "tokens" ? value.toLocaleString() : measure(value);
+
+  return (
+    <section className="trend">
+      <div className="line-head">
+        <strong>Development results by generation</strong>
+        <div className="segment">
+          {(["recall", "precision", "tokens"] as const).map((m) => (
+            <button
+              key={m}
+              aria-pressed={m === metric}
+              onClick={() => setMetric(m)}
+            >
+              {m[0].toUpperCase() + m.slice(1)}
+            </button>
+          ))}
+        </div>
+      </div>
+      {points.length ? (
+        <p>
+          Each bar shows the candidate. The vertical mark shows its parent in
+          the same evaluation.
+        </p>
+      ) : (
+        <p>No verified measurements available for this metric.</p>
+      )}
+      {points.map(({ n, parent, child }) => (
+        <button className="trend-row" key={n.id} onClick={() => select(n)}>
+          <span>
+            G{n.depth} · {n.id.slice(0, 8)}
+          </span>
+          <span className="track" aria-hidden="true">
+            <span style={{ width: (child / max) * 100 + "%" }} />
+            <b style={{ left: (parent / max) * 100 + "%" }} />
+          </span>
+          <span>
+            {format(parent)} → {format(child)}
+          </span>
+        </button>
+      ))}
+    </section>
   );
 }

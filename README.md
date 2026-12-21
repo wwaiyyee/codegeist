@@ -29,7 +29,7 @@ Run `npm run typecheck`, `npm test`, and `npm run build`. The backend reads Jira
 - Select a version and inspect the preview. Confirmation applies to one assessment. A changed snapshot requires another review. Google receives the displayed evidence, optional question and outputs from earlier stages. Do not submit sensitive data. Review [Google's terms](https://ai.google.dev/gemini-api/terms) before using a free tier.
 - A typed state machine runs Investigation, Red team, Scenario and Decision as separate Forge Async Events. The project registry pins one version per job. Forge KVS holds snapshots, reports, feedback, configuration versions, benchmark results and audit entries. Reports are limited to the requester and rechecked against visible Jira issues. Project administrators can review submitted corrections if they retain evidence access.
 - The example policy requires HOLD for an open Jira priority named Blocker. Other unfinished work, missing evidence, uncertainty and high-impact findings require review. ELIGIBLE is advisory. Genesis never releases a Jira version.
-- History shows recent personal assessments. Evolution lab shows admin review, benchmark metrics, raw synthetic runs, audit and version controls. Only the observed and verified risk categories and certainty indicators are used for mutation alongside the baseline. The model never receives correction text or benchmark labels.
+- History shows recent personal assessments. Evolution lab shows admin review, benchmark metrics, raw synthetic runs, audit and version controls. Mutation receives risk categories, certainty indicators, the baseline, the assigned objective and earlier sibling configurations in this batch. The model never receives correction text or benchmark labels.
 - Synthetic dataset v1 has six development and four held-out cases. A distinct cited risk category counts once per case. Missing denominators are N/A and block promotion. Development recall must gain at least 10 percentage points. Precision and grounding cannot regress, no critical misses or invalid citations are allowed, and candidate tokens must be at most 120% of baseline. Held-out recall cannot regress. A rejected experiment keeps its results. Approval and rollback require project administration rights.
 
 ## Operational limits
@@ -40,7 +40,7 @@ The project is a development MVP. Historical reports may become unavailable when
 
 ### Inspect prompt selection
 
-In Evolution lab, select a Tree node to compare its instructions, retrieval settings and finding limit with its parent. Stats lists recent experiments and recall changes. Refresh experiments to check an ongoing run. The tree includes approved versions and up to ten recent experiments.
+In Evolution lab, select a Tree node to compare its instructions, retrieval settings and finding limit with its parent. Stats lists recent experiments and recall changes. Running batches refresh automatically. Use Refresh experiments to check immediately. Stats compares each measured child with its paired parent for recall, precision and tokens. The tree includes approved versions and the ten most recent experiments plus their indexed siblings.
 
 Genesis recalculates scores from saved pairs of synthetic outputs. A failed development check stops evaluation before held-out verification. Only a passing candidate approved by an administrator can replace the active prompt as the next parent.
 

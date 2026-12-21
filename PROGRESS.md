@@ -53,3 +53,24 @@ npm run typecheck, npm test (17 passing), npm run build, forge lint and forge de
 - Added a three-candidate option, separate objectives and duplicate configuration checks. Each batch shares fresh baseline outputs within that batch only. The existing single-worker queue, frozen cases, quality checks and human approval remain in force.
 - Type checking, 22 backend tests, 7 frontend tests, build and Forge lint passed. Build warnings concern third-party source maps and optional supports-color. Deployed to development. Isolated tests exercised rejection, two eligible siblings, choosing the second eligible sibling, stale approval prevention, branching and rollback.
 - Verified the attempt counter at 17 before starting one approved synthetic batch. Observed three generated nodes and the prior rejected branch on the live Jira dark theme. Switched to Compare at 300% Chrome zoom. Restored zoom and light theme.
+
+## Synthetic sibling batch 916739aa
+
+The approved development batch used the verified demo correction. All four configurations ran the same six synthetic development cases. The control was measured once per case. Each candidate has twelve paired log entries, including the shared control. These are observations from the deployment, never UI defaults.
+
+| Configuration | Recall | Precision | Critical recall | Grounding | Tokens | Model time (ms) |
+|---|---:|---:|---:|---:|---:|---:|
+| Parent b7589689 | 80% | 80% | 100% | 100% | 1621 | 5952 |
+| Risk discovery 7bf04627 | 80% | 80% | 100% | 100% | 1617 | 6672 |
+| Evidence retrieval a80df5d0 | 80% | 50% | 100% | 100% | 1814 | 6829 |
+| Precision and uncertainty ccb67f80 | 80% | 57.1% | 100% | 100% | 1773 | 6886 |
+
+All three failed the required 10 percentage point recall gain. Two also regressed on precision. Verified all rejection reasons in Jira, all held-out scores absent and the original version active. No live approval, assessment under a promoted version or rollback was possible. Do not initiate further inference without separate approval.
+
+The attempt counter advanced from 17 to 44, matching three proposals plus 24 scored calls. At [Google standard rates](https://ai.google.dev/gemini-api/docs/pricing) for the [routed model](https://ai.google.dev/gemini-api/docs/deprecations), assume 40,000 input tokens including schema margin and 4,096 output tokens per attempt. At USD 0.30 and 2.50 per million respectively, this estimates USD 0.02224 per attempt. The conservative previous estimate allowed 17 attempts and three probe attempts (USD 0.4448). Preflight allowed up to 43 new calls before retries (USD 0.95632), with 90 total installation attempts plus three probe attempts (USD 2.06832). The actual 27 new attempts give a conservative estimate of USD 0.60048 for the batch and USD 1.04528 cumulative. This is a planning estimate for Genesis only, not an invoice.
+
+## Release review
+
+- Added development trend bars, paired baseline markers, a remaining-attempt check before queueing and sibling history references for new batches. Expanded judge instructions and prepared [production review](PRODUCTION-REVIEW.md). Production lint passed without deployment. No sharing or submission.
+- npm run typecheck, npm test (22 backend and 8 frontend), npm run build and git diff --check passed. Warnings remained for third-party source maps.
+- Forge lint passed and development 3.10.0 deployed. Reopened Jira, checked all four persisted branches, switched between recall, precision and tokens, and selected the risk discovery bar to open its matching decision. The installation counter remained at 44.

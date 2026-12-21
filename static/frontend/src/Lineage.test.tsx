@@ -134,3 +134,22 @@ test("Compare isolates a batch and never substitutes development for held-out sc
   fireEvent.click(screen.getByText("Held-out"));
   expect(screen.queryByText("80.0%")).toBeNull();
 });
+
+test("trend marks compare the selected metric with its paired baseline", () => {
+  const choose = jest.fn();
+  render(
+    <Lineage
+      active={root}
+      versions={[]}
+      trials={[rejected]}
+      selected={rejected.id}
+      plan={plan}
+      choose={choose}
+    />,
+  );
+  fireEvent.click(screen.getByText("Stats"));
+  expect(screen.getByText("100.0% → 80.0%")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Tokens" }));
+  fireEvent.click(screen.getByText("22 → 22"));
+  expect(choose).toHaveBeenCalledWith(rejected.id);
+});

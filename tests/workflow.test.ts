@@ -167,6 +167,11 @@ test("three siblings share controls, verify separately and branch from the human
   registry(resolver);
   const first = await active("1");
   const payload = { feedbackId: randomUUID(), parentId: first.id, count: 3 };
+  db.set("genesis:attempts", 48);
+  await expect(methods.startExperiment({ payload })).rejects.toThrow(
+    "Insufficient attempt allowance",
+  );
+  db.delete("genesis:attempts");
   const { ids } = await methods.startExperiment({ payload });
   expect(ids).toHaveLength(3);
   await expect(methods.startExperiment({ payload })).rejects.toThrow("running");
