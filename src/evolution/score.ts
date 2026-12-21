@@ -57,6 +57,7 @@ export function score(runs: Run[], split: string, side: Run["side"]) {
     violations: total - grounded,
   };
 }
+export const thresholds = { recallGain: 0.1, tokenRatio: 1.2 };
 export function evaluate(runs: Run[], split: "development" | "held-out") {
   const baseline = score(runs, split, "baseline"),
     candidate = score(runs, split, "candidate");
@@ -72,14 +73,42 @@ export function evaluate(runs: Run[], split: "development" | "held-out") {
     if (c === null || b === null) reasons.push("Missing " + metric);
     else if (
       c + 1e-10 <
-      b + (metric === "recall" && split === "development" ? 0.1 : 0)
+      b +
+        (metric === "recall" && split === "development"
+          ? thresholds.recallGain
+          : 0)
     )
       reasons.push(metric + " below gate");
   }
   if (candidate.missed) reasons.push("Critical risks missed");
   if (candidate.violations) reasons.push("Invalid evidence");
-  if (candidate.tokens > baseline.tokens * 1.2)
+  if (candidate.tokens > baseline.tokens * thresholds.tokenRatio)
     reasons.push("Token use exceeded 120%");
   if (candidate.model !== baseline.model) reasons.push("Model mismatch");
   return { split, baseline, candidate, reasons };
+}
+
+// Re-score persisted outputs without disclosing labels or invoking the model.
+export function replay(runs: Run[]) {
+  const metrics: ReturnType<typeof evaluate>[] = [];
+  const schedule = cases.flatMap((c) =>
+    ["baseline", "candidate"].map((side) => ({ caseId: c.id, side })),
+  );
+  if (
+    runs.some(
+      (run, i) =>
+        run.caseId !== schedule[i]?.caseId || run.side !== schedule[i]?.side,
+    )
+  )
+    throw Error("Unexpected case or duplicate result");
+  const cutoff = cases.filter((c) => c.split === "development").length * 2;
+  if (runs.length >= cutoff) {
+    const dev = evaluate(runs, "development");
+    metrics.push(dev);
+    if (dev.reasons.length && runs.length > cutoff)
+      throw Error("Unexpected verification after rejection");
+    if (runs.length === schedule.length)
+      metrics.push(evaluate(runs, "held-out"));
+  }
+  return metrics;
 }

@@ -77,18 +77,29 @@ export function Lab({
   }
   return (
     <section>
-      <h2>Investigation · {version.id.slice(0, 8)}</h2>
-      <p>{version.config.instructions}</p>
-      <p>
-        Retrieval · {version.config.retrievalStrategy} · Up to{" "}
-        {version.config.budget} findings
-      </p>
+      {!reviewer && (
+        <>
+          {" "}
+          <h2>Investigation · {version.id.slice(0, 8)}</h2>
+          <p>{version.config.instructions}</p>
+          <p>
+            Retrieval · {version.config.retrievalStrategy} · Up to{" "}
+            {version.config.budget} findings
+          </p>
+        </>
+      )}
       {!reviewer ? (
         <p>
           Project administrators can review corrections and manage versions.
         </p>
       ) : (
         <>
+          <Experiments
+            version={version}
+            revision={revision}
+            busy={busy}
+            act={act}
+          />
           <h2>Latest corrections</h2>
           <p role="status">{message}</p>
           {items.map((f) => (
@@ -142,12 +153,6 @@ export function Lab({
               )}
             </article>
           ))}
-          <Experiments
-            version={version}
-            revision={revision}
-            busy={busy}
-            act={act}
-          />
           <h2>Audit history</h2>
           {!events.length
             ? "No recent events."

@@ -37,3 +37,9 @@ Run `npm run typecheck`, `npm test`, and `npm run build`. The backend reads Jira
 The model endpoint is gemini-2.5-flash. [Google documents its redirect](https://ai.google.dev/gemini-api/docs/deprecations). Production calls should be reviewed against current pricing and data terms. Each installation allows 90 assessment and benchmark attempts, including retries, with 24,000 input bytes before schema overhead and 4,096 output tokens per request. One worker runs at a time. The small connection check is separate. This is an application guard, not a billing-account spending cap. Do not distribute this development installation or assume quotas carry across sites.
 
 The project is a development MVP. Historical reports may become unavailable when issue visibility or release membership changes. Stored data has no automatic retention policy yet. Review lifecycle, privacy, sharing and cost controls before production. See [development evidence](PROGRESS.md).
+
+### Inspect prompt selection
+
+In Evolution lab, select a Tree node to compare its instructions, retrieval settings and finding limit with its parent. Stats lists recent experiments and recall changes. Refresh experiments to check an ongoing run. The tree includes approved versions and up to ten recent experiments.
+
+Genesis recalculates scores from saved pairs of synthetic outputs. A failed development check stops evaluation before held-out verification. Only a passing candidate approved by an administrator can replace the active prompt as the next parent.

@@ -1,0 +1,198 @@
+main:has(.evolution) {
+  max-width: 1280px;
+}
+.evolution {
+  min-width: 0;
+}
+.line-head,
+.line-legend,
+.line-actions,
+.line-steps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ds-space-150, 12px);
+}
+.line-head {
+  justify-content: space-between;
+  margin: 20px 0 12px;
+}
+.segment {
+  display: inline-flex;
+  padding: 3px;
+  background: var(--ds-background-neutral);
+  border-radius: var(--ds-radius-medium, 6px);
+}
+.segment button,
+.line-node,
+.line-link {
+  cursor: pointer;
+  border: none;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+}
+.segment button {
+  padding: 5px 15px;
+  border-radius: var(--ds-radius-small, 4px);
+  font-weight: 600;
+}
+.segment [aria-pressed="true"] {
+  color: var(--ds-text-selected);
+  background: var(--ds-surface-raised);
+  box-shadow: var(--ds-shadow-raised);
+}
+.line-legend {
+  color: var(--ds-text-subtle);
+  text-transform: capitalize;
+  font-size: 12px;
+}
+.line-legend b {
+  font-size: 16px;
+  color: var(--tone);
+}
+.evolution [data-state] {
+  --tone: var(--ds-text-subtle);
+}
+.evolution [data-state="active"],
+.evolution [data-state="running"] {
+  --tone: var(--ds-text-brand);
+}
+.evolution [data-state="approved"],
+.evolution [data-state="eligible"] {
+  --tone: var(--ds-text-success);
+}
+.evolution [data-state="rejected"],
+.evolution [data-state="failed"] {
+  --tone: var(--ds-text-danger);
+}
+.line-canvas {
+  overflow: auto;
+  max-height: 470px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-large, 8px);
+  background: var(--ds-surface);
+}
+.line-map {
+  position: relative;
+  margin: auto;
+}
+.line-map path {
+  fill: none;
+  stroke: var(--ds-border-bold);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 5;
+}
+.line-map [data-state="approved"] path,
+.line-map [data-state="active"] path {
+  stroke: var(--tone);
+  stroke-dasharray: none;
+}
+.line-node {
+  display: grid;
+  align-content: center;
+  gap: 5px;
+  text-align: left;
+  position: absolute;
+  width: 244px;
+  height: 108px;
+  border-radius: var(--ds-radius-medium, 6px);
+  padding: 10px 12px 10px 22px;
+  box-sizing: border-box;
+}
+.line-node:hover {
+  background: var(--ds-background-neutral-subtle-hovered);
+}
+.line-node[aria-pressed="true"] {
+  background: var(--ds-background-selected);
+  box-shadow: inset 0 0 0 1px var(--ds-border-selected);
+}
+.line-node strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 20px;
+}
+.line-label {
+  font: var(--ds-font-body-small);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tone);
+}
+.line-marker {
+  position: absolute;
+  left: -11px;
+  top: 43px;
+  border-radius: 50%;
+  display: grid;
+  place-content: center;
+  color: var(--tone);
+  background: var(--ds-surface);
+  width: 18px;
+  height: 18px;
+  border: 2px solid currentColor;
+  font-weight: 700;
+}
+.line-node small,
+.line-summary small {
+  color: var(--ds-text-subtle);
+}
+.line-link {
+  color: var(--ds-link);
+  text-decoration: underline;
+}
+.line-summary {
+  padding: 16px;
+  margin: 12px 0;
+  border-radius: var(--ds-radius-medium, 6px);
+  background: var(--ds-background-neutral);
+  overflow-wrap: anywhere;
+}
+.line-summary p {
+  max-width: 90ch;
+}
+.line-steps {
+  margin: 16px 0;
+  align-items: stretch;
+}
+.line-steps > div {
+  flex: 1 1 150px;
+  border-top: 3px solid var(--ds-border);
+  padding-top: 8px;
+}
+.line-steps > div[data-state] {
+  border-color: var(--tone);
+}
+.line-steps small {
+  display: block;
+  color: var(--ds-text-subtle);
+}
+.evolution :focus-visible {
+  outline: 2px solid var(--ds-border-focused);
+  outline-offset: 3px;
+}
+.evolution table {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.evolution th {
+  white-space: nowrap;
+}
+.evolution progress {
+  width: 100%;
+  accent-color: var(--ds-background-brand-bold);
+}
+@media (max-width: 600px) {
+  .line-map {
+    margin: 0;
+  }
+  .line-head {
+    gap: 8px;
+  }
+  .line-steps > div {
+    flex-basis: 44%;
+  }
+}

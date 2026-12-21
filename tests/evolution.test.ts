@@ -89,3 +89,14 @@ test("promotion recomputes both gates from raw results", () => {
   e.rawRuns[13].output.findings = [];
   expect(() => eligible(e, "a")).toThrow();
 });
+
+import { replay } from "../src/evolution/score";
+test("replay uses only completed pairs and stops after a failed development gate", () => {
+  const runs = fixtures();
+  expect(replay(runs.slice(0, 11))).toEqual([]);
+  expect(replay(runs.slice(0, 12))[0].reasons).toContain("recall below gate");
+  expect(() => replay(runs)).toThrow();
+  runs[0].output.findings = [];
+  expect(replay(runs).map((m) => m.split)).toEqual(["development", "held-out"]);
+  expect(() => replay([runs[0], runs[0]])).toThrow();
+});

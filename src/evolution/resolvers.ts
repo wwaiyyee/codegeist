@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from "node:util";
+import { replay, thresholds } from "./score";
 import Resolver from "@forge/resolver";
 import { kvs } from "@forge/kvs";
 import { randomUUID } from "node:crypto";
@@ -93,8 +95,35 @@ export function experiments(r: Resolver) {
         .map((ref) => read<Experiment>(key(p, "experiment", ref.id))),
     );
     return {
-      plan: benchmarkPlan,
-      items: rows.map(({ rawRuns, ...e }) => ({ ...e, runs: rawRuns.length })),
+      plan: { ...benchmarkPlan, ...thresholds },
+      items: rows.map(({ rawRuns, ...e }) => {
+        const saved = { ...e, runs: rawRuns.length };
+        if (e.datasetVersion !== datasetVersion)
+          return {
+            ...saved,
+            check: "Archived dataset. Showing saved results.",
+          };
+        try {
+          const metrics = replay(rawRuns);
+          const mismatch = !isDeepStrictEqual(metrics, e.metrics);
+          const incomplete =
+            ["approved", "eligible"].includes(e.status) &&
+            (metrics.length !== 2 || metrics.some((m) => m.reasons.length));
+          return {
+            ...saved,
+            metrics,
+            check:
+              mismatch || incomplete
+                ? "Stored decision requires investigation."
+                : null,
+          };
+        } catch {
+          return {
+            ...saved,
+            check: "Run order or token data could not be verified.",
+          };
+        }
+      }),
     };
   });
 }

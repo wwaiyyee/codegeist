@@ -1,3 +1,4 @@
+import { Lineage, Decision } from "./Lineage";
 import { useEffect, useState } from "react";
 import Button from "@atlaskit/button/default/button";
 import { call } from "./bridge";
@@ -13,7 +14,16 @@ type Score = {
   tokens: number;
   missed: number;
 };
-type Experiment = {
+export type Plan = {
+  development: number;
+  heldOut: number;
+  totalRuns: number;
+  datasetVersion: string;
+  recallGain: number;
+  tokenRatio: number;
+};
+export type Experiment = {
+  check?: string | null;
   id: string;
   status: string;
   actor: string;
@@ -23,7 +33,12 @@ type Experiment = {
   candidate?: Version;
   hypothesis?: string;
   runs: number;
-  metrics: { split: string; baseline: Score; candidate: Score }[];
+  metrics: {
+    split: string;
+    reasons?: string[];
+    baseline: Score;
+    candidate: Score;
+  }[];
   gateReasons: string[];
 };
 const pct = (x: number | null) =>
@@ -39,12 +54,7 @@ export function Experiments({
   busy: boolean;
   revision: number;
 }) {
-  type Plan = {
-    development: number;
-    heldOut: number;
-    totalRuns: number;
-    datasetVersion: string;
-  };
+  const [choice, select] = useState("");
   const [plan, setPlan] = useState<Plan>();
   const [rows, set] = useState<Experiment[]>();
   const [versions, save] = useState<Version[]>([]);
@@ -84,152 +94,181 @@ export function Experiments({
       clearTimeout(timer);
     };
   }, [revision, refresh, version.id]);
+  const selected = choice || rows?.[0]?.id || version.id;
+  useEffect(() => {
+    select("");
+    inspect("");
+  }, [revision]);
   return (
-    <>
-      <h2>Synthetic benchmarks</h2>
-      <p>
-        {plan && (
-          <>
-            {plan.datasetVersion} · {plan.development} development cases and{" "}
-            {plan.heldOut} held-out cases.{" "}
-          </>
-        )}{" "}
-        A small test set cannot establish real-world performance.
-      </p>
-      <Button onClick={() => reload(refresh + 1)}>Refresh experiments</Button>
+    <div className="evolution">
+      <div className="line-head">
+        <h2>Prompt evolution</h2>
+        <Button onClick={() => reload(refresh + 1)}>Refresh experiments</Button>
+      </div>
       {error ? (
         <p role="alert">Experiment history unavailable.</p>
-      ) : !rows ? (
-        <p>Loading…</p>
-      ) : !rows.length ? (
-        <p>No experiments yet. Verify a correction to begin.</p>
+      ) : !rows || !plan ? (
+        <p>Loading prompt history…</p>
       ) : (
-        rows.map((e) => {
-          const args = {
-            experimentId: e.id,
-            expectedActiveVersionId: version.id,
-          };
-          const stale = e.baseline.id !== version.id;
-          return (
-            <article className="issue" key={e.id}>
-              <strong>
-                {e.status} · {e.runs} of {plan?.totalRuns} possible runs
-              </strong>
-              <p>
-                {new Date(e.createdAt).toLocaleString()} · {e.actor}
-              </p>
-              <p>{e.hypothesis}</p>
-              {e.candidate && (
-                <div className="scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Version</th>
-                        <th>Instructions</th>
-                        <th>Retrieval</th>
-                        <th>Finding limit</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {[e.baseline, e.candidate].map((v) => (
-                        <tr key={v.id}>
-                          <td>{v.id.slice(0, 8)}</td>
-                          <td>{v.config.instructions}</td>
-                          <td>{v.config.retrievalStrategy}</td>
-                          <td>{v.config.budget}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-              {e.metrics.map((m) => (
-                <div key={m.split} className="scroll">
-                  <table>
-                    <caption>
-                      {m.split} · {m.baseline.cases} cases
-                    </caption>
-                    <thead>
-                      <tr>
-                        {[
-                          "Configuration",
-                          "Recall",
-                          "Precision",
-                          "Critical recall",
-                          "Grounding",
-                          "Missed critical",
-                          "Tokens",
-                          "Time (ms)",
-                        ].map((h) => (
-                          <th key={h}>{h}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(["baseline", "candidate"] as const).map((side) => {
-                        const s = m[side];
-                        return (
-                          <tr key={side}>
-                            <th>{side}</th>
-                            <td>{pct(s.recall)}</td>
-                            <td>{pct(s.precision)}</td>
-                            <td>{pct(s.criticalRecall)}</td>
-                            <td>{pct(s.grounding)}</td>
-                            <td>{s.missed}</td>
-                            <td>{s.tokens}</td>
-                            <td>{s.ms}</td>
+        <>
+          <small>
+            Synthetic benchmarks · {plan.datasetVersion} · {plan.development}{" "}
+            development cases · {plan.heldOut} held-out cases
+          </small>
+          <Lineage
+            active={version}
+            versions={versions}
+            trials={rows}
+            plan={plan}
+            selected={selected}
+            choose={(id) => {
+              select(id);
+              inspect("");
+            }}
+          />
+          {!rows.length && (
+            <p>No experiments yet. Verify a correction below to begin.</p>
+          )}
+          {rows
+            .filter((e) => e.id === selected)
+            .map((e) => {
+              const args = {
+                experimentId: e.id,
+                expectedActiveVersionId: version.id,
+              };
+              const stale = e.baseline.id !== version.id;
+              return (
+                <article className="issue" key={e.id}>
+                  <strong>
+                    {e.status} · {e.runs} of {plan?.totalRuns} possible runs
+                  </strong>
+                  <p>
+                    {new Date(e.createdAt).toLocaleString()} · {e.actor}
+                  </p>
+                  <Decision trial={e} active={version.id} plan={plan} />
+                  {e.hypothesis && (
+                    <p>
+                      <strong>Hypothesis</strong> · {e.hypothesis}
+                    </p>
+                  )}
+                  {e.candidate && (
+                    <div className="scroll">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Version</th>
+                            <th>Instructions</th>
+                            <th>Retrieval</th>
+                            <th>Finding limit</th>
                           </tr>
+                        </thead>
+                        <tbody>
+                          {[e.baseline, e.candidate].map((v) => (
+                            <tr key={v.id}>
+                              <td>
+                                {v.id === e.baseline.id
+                                  ? "Parent"
+                                  : "Candidate"}{" "}
+                                · {v.id.slice(0, 8)}
+                              </td>
+                              <td>{v.config.instructions}</td>
+                              <td>{v.config.retrievalStrategy}</td>
+                              <td>{v.config.budget}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                  {e.metrics.map((m) => (
+                    <div key={m.split} className="scroll">
+                      <table>
+                        <caption>
+                          {m.split} · {m.baseline.cases} cases
+                        </caption>
+                        <thead>
+                          <tr>
+                            {[
+                              "Configuration",
+                              "Recall",
+                              "Precision",
+                              "Critical recall",
+                              "Grounding",
+                              "Missed critical",
+                              "Tokens",
+                              "Time (ms)",
+                            ].map((h) => (
+                              <th key={h}>{h}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(["baseline", "candidate"] as const).map((side) => {
+                            const s = m[side];
+                            return (
+                              <tr key={side}>
+                                <th>{side}</th>
+                                <td>{pct(s.recall)}</td>
+                                <td>{pct(s.precision)}</td>
+                                <td>{pct(s.criticalRecall)}</td>
+                                <td>{pct(s.grounding)}</td>
+                                <td>{s.missed}</td>
+                                <td>{s.tokens}</td>
+                                <td>{s.ms}</td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  ))}
+
+                  {e.status === "eligible" && (
+                    <>
+                      {stale && <p>Baseline changed. Run a new experiment.</p>}
+                      <Button
+                        appearance="primary"
+                        isDisabled={busy || stale || !!e.check}
+                        onClick={() => act("approveCandidate", args)}
+                      >
+                        Approve and activate
+                      </Button>
+                      <Button
+                        isDisabled={busy}
+                        onClick={() => act("rejectCandidate", args)}
+                      >
+                        Reject candidate
+                      </Button>
+                    </>
+                  )}
+                  <Button
+                    onClick={async () => {
+                      try {
+                        inspect(
+                          JSON.stringify(
+                            (
+                              await call<{ rawRuns: unknown[] }>(
+                                "getExperiment",
+                                {
+                                  id: e.id,
+                                },
+                              )
+                            ).rawRuns,
+                            null,
+                            2,
+                          ),
                         );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              ))}
-              {e.gateReasons.map((r) => (
-                <p key={r}>{r}</p>
-              ))}
-              {e.status === "eligible" && (
-                <>
-                  {stale && <p>Baseline changed. Run a new experiment.</p>}
-                  <Button
-                    appearance="primary"
-                    isDisabled={busy || stale}
-                    onClick={() => act("approveCandidate", args)}
+                      } catch {
+                        fail(true);
+                      }
+                    }}
                   >
-                    Approve and activate
+                    Inspect synthetic runs
                   </Button>
-                  <Button
-                    isDisabled={busy}
-                    onClick={() => act("rejectCandidate", args)}
-                  >
-                    Reject candidate
-                  </Button>
-                </>
-              )}
-              <Button
-                onClick={async () => {
-                  try {
-                    inspect(
-                      JSON.stringify(
-                        (
-                          await call<{ rawRuns: unknown[] }>("getExperiment", {
-                            id: e.id,
-                          })
-                        ).rawRuns,
-                        null,
-                        2,
-                      ),
-                    );
-                  } catch {
-                    fail(true);
-                  }
-                }}
-              >
-                Inspect synthetic runs
-              </Button>
-            </article>
-          );
-        })
+                </article>
+              );
+            })}
+        </>
       )}
       {raw && (
         <>
@@ -273,6 +312,6 @@ export function Experiments({
           )}
         </article>
       ))}
-    </>
+    </div>
   );
 }

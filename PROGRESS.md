@@ -41,3 +41,9 @@ npm run typecheck, npm test (17 passing), npm run build, forge lint and forge de
 - Verified the active investigation version remained unchanged and the queued experiment generated a new configuration. Observed the two initial development runs. Chrome changed focus during the final results check. Final metrics and candidate status still require verification.
 - Release preview limits, review counts, benchmark counts and history statuses now come from server data. Admin controls use live project permissions. The frozen labeled dataset remains server-side. No report, winner, version ID or Jira project is seeded into the production UI.
 - npm run typecheck passed. npm test passed 20 backend and 3 React tests using isolated mocks. npm run build succeeded with third-party source map warnings. git diff --check and forge lint passed. forge deploy -e development --non-interactive deployed 3.7.0. Live promotion, rollback, dark mode and narrow layout validation remain pending.
+
+## Prompt evolution and benchmark replay
+
+- Verified Tree and Stats on the Forge development deployment in Jira. The synthetic-1 experiment completed six paired development cases (12 runs). Parent and candidate recall were both 80%. Precision rose from 66.7% to 80%, tokens fell from 1,737 to 1,662 and both had 100% critical recall and grounding.
+- The required 10 percentage point recall gain was absent. Genesis rejected the candidate and skipped all four held-out cases. The original parent remains active. Replaying saved outputs required no new inference.
+- Type checking, build and 27 tests passed (21 backend and 6 frontend). Live promotion and rollback remain untested.

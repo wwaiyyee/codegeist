@@ -1,5 +1,5 @@
 import type { Experiment } from "../evolution/engine";
-import { evaluate } from "../evolution/score";
+import { replay } from "../evolution/score";
 import { datasetVersion, totalRuns } from "../evolution/cases";
 export function ensureCurrent(
   reviewer: boolean,
@@ -20,10 +20,7 @@ export function eligible(e: Experiment, active: string) {
     e.gateReasons.length
   )
     throw Error("Ineligible");
-  if (
-    evaluate(e.rawRuns, "development").reasons.length ||
-    evaluate(e.rawRuns, "held-out").reasons.length
-  )
+  if (replay(e.rawRuns).some((m) => m.reasons.length))
     throw Error("Gate failure");
   return e.candidate;
 }
