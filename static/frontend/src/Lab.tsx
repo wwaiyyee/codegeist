@@ -69,7 +69,7 @@ export function Lab({
       await load();
     } catch {
       say(
-        "Action unavailable. Check permissions, current status and evidence.",
+        "Action unavailable. Check permissions, current status, running experiments and evidence.",
       );
     } finally {
       wait(false);
@@ -140,14 +140,33 @@ export function Lab({
                 <>
                   <p>
                     Send only the risk categories, certainty and baseline
-                    configuration to Gemini. The model tests both versions on
-                    synthetic cases with bounded retries.
+                    configuration to Gemini. All candidates share a fresh
+                    evaluation of parent {version.id.slice(0, 8)} on synthetic
+                    cases with bounded retries.
                   </p>
                   <Button
                     isDisabled={busy}
-                    onClick={() => act("startExperiment", { feedbackId: f.id })}
+                    onClick={() =>
+                      act("startExperiment", {
+                        feedbackId: f.id,
+                        parentId: version.id,
+                      })
+                    }
                   >
                     Run experiment
+                  </Button>{" "}
+                  <Button
+                    appearance="primary"
+                    isDisabled={busy}
+                    onClick={() =>
+                      act("startExperiment", {
+                        feedbackId: f.id,
+                        parentId: version.id,
+                        count: 3,
+                      })
+                    }
+                  >
+                    Generate 3 candidates
                   </Button>
                 </>
               )}

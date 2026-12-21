@@ -196,3 +196,26 @@ main:has(.evolution) {
     flex-basis: 44%;
   }
 }
+.evolution .chosen {
+  background: var(--ds-background-selected);
+  color: var(--ds-text-selected);
+}
+.evolution .scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.evolution .segment {
+  flex-wrap: wrap;
+}
+.evolution .issue {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+@media (max-width: 480px) {
+  .segment button {
+    padding: 6px 9px;
+  }
+  .evolution .line-head {
+    align-items: flex-start;
+  }
+}

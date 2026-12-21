@@ -108,3 +108,29 @@ test("explains skipped held-out data and unreachable gains without inventing sco
   expect(screen.getByText(/too high/)).toBeTruthy();
   expect(screen.getByText("Not run")).toBeTruthy();
 });
+
+test("Compare isolates a batch and never substitutes development for held-out scores", () => {
+  const choose = jest.fn();
+  render(
+    <Lineage
+      active={root}
+      versions={[]}
+      trials={[
+        { ...trial, batch: "one" },
+        { ...rejected, batch: "one" },
+        { ...queued, batch: "two" },
+      ]}
+      selected={trial.id}
+      plan={plan}
+      choose={choose}
+    />,
+  );
+  fireEvent.click(screen.getByText("Compare"));
+  expect(screen.getByText(/2 candidates/)).toBeTruthy();
+  expect(screen.queryByText("trial-c")).toBeNull();
+  fireEvent.click(screen.getByText("sibling"));
+  expect(choose).toHaveBeenCalledWith("trial-b");
+  expect(screen.getByText("80.0%")).toBeTruthy();
+  fireEvent.click(screen.getByText("Held-out"));
+  expect(screen.queryByText("80.0%")).toBeNull();
+});

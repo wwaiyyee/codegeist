@@ -104,7 +104,7 @@ test.each(["eligible", "rejected"])(
     await waitFor(() =>
       expect(screen.getByText(/6 of 8 possible runs/)).toBeTruthy(),
     );
-    const approve = screen.queryByText("Approve and activate");
+    const approve = screen.queryByText("Approve and activate as parent");
     if (status === "eligible") {
       fireEvent.click(approve!);
       expect(act).toHaveBeenCalledWith("approveCandidate", {

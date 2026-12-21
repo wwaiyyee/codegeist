@@ -61,10 +61,11 @@ export async function active(p: string) {
     return seed;
   });
 }
+export const attemptLimit = 90;
 export async function reserve() {
   await locked("genesis:budget-lock", async () => {
     const count = (await kvs.get<number>("genesis:attempts")) ?? 0;
-    if (count >= 90) throw Error("Development test limit reached");
+    if (count >= attemptLimit) throw Error("Development test limit reached");
     await kvs.set("genesis:attempts", count + 1);
   });
 }

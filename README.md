@@ -43,3 +43,11 @@ The project is a development MVP. Historical reports may become unavailable when
 In Evolution lab, select a Tree node to compare its instructions, retrieval settings and finding limit with its parent. Stats lists recent experiments and recall changes. Refresh experiments to check an ongoing run. The tree includes approved versions and up to ten recent experiments.
 
 Genesis recalculates scores from saved pairs of synthetic outputs. A failed development check stops evaluation before held-out verification. Only a passing candidate approved by an administrator can replace the active prompt as the next parent.
+
+### Compare siblings
+
+From a verified correction, choose **Generate 3 candidates**. The active investigation configuration is the parent. The three objectives explore risk discovery, evidence retrieval and precision. The queue evaluates each synthetic parent case once per batch and reuses that exact result for each sibling. The candidate outputs are independent calls. Development uses six cases. Only passing candidates proceed to four separate held-out cases. Shared baseline tokens should be counted only once in batch totals.
+
+Open **Compare** and select the batch or switch between development and held-out results. Select a prompt to inspect its rules and configuration. An administrator may approve any eligible child while its parent remains active. The next authorized experiment uses the newly active configuration. To restore an approved version, enter a reason in Approved versions and roll back. Neither activation nor rollback starts inference.
+
+A three-candidate batch uses up to 43 calls before retries (3 proposals and 10 cases for each of 4 configurations). The installation attempt counter includes retries and excludes the one-time connectivity probe. Check provider pricing and remaining allowance before starting.

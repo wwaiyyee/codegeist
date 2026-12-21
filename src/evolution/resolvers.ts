@@ -9,6 +9,7 @@ import { checked, audit } from "../governance/feedback";
 import { access } from "../governance/access";
 import {
   active,
+  attemptLimit,
   key,
   historyKey,
   now,
@@ -23,62 +24,94 @@ import { datasetVersion, benchmarkPlan } from "./cases";
 export function experiments(r: Resolver) {
   r.define("startExperiment", async ({ context, payload }) => {
     const { actor, p } = await access(context, true);
-    const { feedbackId } = z.strictObject({ feedbackId: uuid }).parse(payload);
+    const { feedbackId, count, parentId } = z
+      .strictObject({
+        feedbackId: uuid,
+        count: z.union([z.literal(1), z.literal(3)]).default(1),
+        parentId: uuid.optional(),
+      })
+      .parse(payload);
     const { f } = await checked(p, feedbackId);
     if (f.reviewStatus !== "verified" || !f.reviewer)
       throw Error("Verification required");
-    const baseline = await active(p);
-    return locked(key(p, "start"), async () => {
-      const current = await kvs.get<string>(key(p, "latest"));
-      if (current) {
-        const old = await read<Experiment>(key(p, "experiment", current));
-        if (
-          ["queued", "running"].includes(old.status) &&
-          Date.now() - Date.parse(old.updatedAt) < 300000
-        )
-          throw Error("Experiment running");
+    await active(p);
+    return locked(key(p, "govern"), async () => {
+      const baseline = await active(p);
+      if ((count === 3 || parentId) && parentId !== baseline.id)
+        throw Error("Parent changed");
+      const current = await kvs.get<string | string[]>(key(p, "latest"));
+      for (const prior of !current
+        ? []
+        : Array.isArray(current)
+          ? current
+          : [current]) {
+        const old = await read<Experiment>(key(p, "experiment", prior));
+        if (["queued", "running"].includes(old.status)) {
+          if (Date.now() - Date.parse(old.updatedAt) < 900000)
+            throw Error("Experiment running");
+          await kvs.set(key(p, "experiment", prior), {
+            ...old,
+            status: "failed",
+            gateReasons: ["Queue timed out"],
+          });
+        }
       }
-      const id = randomUUID();
-      const e: Experiment = {
-        id,
-        actor,
-        projectId: p,
-        feedbackId,
-        baseline,
-        datasetVersion,
-        createdAt: now(),
-        updatedAt: now(),
-        signal: {
-          observed: f.observed,
-          expected: f.expected,
-          wasUncertain: f.wasUncertain ?? false,
-          certainty: f.certainty ?? "unchanged",
-        },
-        status: "queued",
-        step: 0,
-        metrics: [],
-        gateReasons: [],
-        rawRuns: [],
-      };
-      const event = audit(p, actor, "Experiment started", id);
-      const k = key(p, "experiment", id);
-      await kvs
-        .transact()
-        .set(k, e)
-        .set(key(p, "latest"), id)
-        .set(historyKey(p, "experiments", id), { id })
-        .set(event.k, event.value)
-        .execute();
-      try {
-        await enqueue({ project: p, id, step: 0, type: "experiment" });
-      } catch {
-        await kvs.set(k, {
-          ...e,
-          status: "failed",
-          gateReasons: ["Queue unavailable"],
-        });
+      const focuses =
+        count === 1
+          ? ["General improvement"]
+          : [
+              "Risk discovery",
+              "Evidence retrieval",
+              "Precision and uncertainty",
+            ];
+      const ids = focuses.map(() => randomUUID());
+      const batch = randomUUID();
+      const tx = kvs.transact().set(key(p, "latest"), ids);
+      const entries = focuses.map((focus, i) => {
+        const id = ids[i];
+        const e: Experiment = {
+          id,
+          batch,
+          focus,
+          actor,
+          projectId: p,
+          feedbackId,
+          baseline,
+          datasetVersion,
+          createdAt: now(),
+          updatedAt: now(),
+          signal: {
+            observed: f.observed,
+            expected: f.expected,
+            wasUncertain: f.wasUncertain ?? false,
+            certainty: f.certainty ?? "unchanged",
+          },
+          status: "queued",
+          step: 0,
+          metrics: [],
+          gateReasons: [],
+          rawRuns: [],
+        };
+        const event = audit(p, actor, "Experiment started", id);
+        const k = key(p, "experiment", id);
+        tx.set(k, e)
+          .set(historyKey(p, "experiments", id), { id })
+          .set(event.k, event.value);
+        return e;
+      });
+      await tx.execute();
+      for (const e of entries) {
+        try {
+          await enqueue({ project: p, id: e.id, step: 0, type: "experiment" });
+        } catch {
+          await kvs.set(key(p, "experiment", e.id), {
+            ...e,
+            status: "failed",
+            gateReasons: ["Queue unavailable"],
+          });
+        }
       }
-      return { id };
+      return { id: ids[0], ids, batch };
     });
   });
   r.define("getExperiment", async ({ context, payload }) => {
@@ -95,6 +128,8 @@ export function experiments(r: Resolver) {
         .map((ref) => read<Experiment>(key(p, "experiment", ref.id))),
     );
     return {
+      attempts: (await kvs.get<number>("genesis:attempts")) ?? 0,
+      limit: attemptLimit,
       plan: { ...benchmarkPlan, ...thresholds },
       items: rows.map(({ rawRuns, ...e }) => {
         const saved = { ...e, runs: rawRuns.length };

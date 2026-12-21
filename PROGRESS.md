@@ -47,3 +47,9 @@ npm run typecheck, npm test (17 passing), npm run build, forge lint and forge de
 - Verified Tree and Stats on the Forge development deployment in Jira. The synthetic-1 experiment completed six paired development cases (12 runs). Parent and candidate recall were both 80%. Precision rose from 66.7% to 80%, tokens fell from 1,737 to 1,662 and both had 100% critical recall and grounding.
 - The required 10 percentage point recall gain was absent. Genesis rejected the candidate and skipped all four held-out cases. The original parent remains active. Replaying saved outputs required no new inference.
 - Type checking, build and 27 tests passed (21 backend and 6 frontend). Live promotion and rollback remain untested.
+
+## Development 3.9.0 · sibling evaluation
+
+- Added a three-candidate option, separate objectives and duplicate configuration checks. Each batch shares fresh baseline outputs within that batch only. The existing single-worker queue, frozen cases, quality checks and human approval remain in force.
+- Type checking, 22 backend tests, 7 frontend tests, build and Forge lint passed. Build warnings concern third-party source maps and optional supports-color. Deployed to development. Isolated tests exercised rejection, two eligible siblings, choosing the second eligible sibling, stale approval prevention, branching and rollback.
+- Verified the attempt counter at 17 before starting one approved synthetic batch. Observed three generated nodes and the prior rejected branch on the live Jira dark theme. Switched to Compare at 300% Chrome zoom. Restored zoom and light theme.

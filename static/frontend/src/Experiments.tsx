@@ -23,6 +23,8 @@ export type Plan = {
   tokenRatio: number;
 };
 export type Experiment = {
+  batch?: string;
+  focus?: string;
   check?: string | null;
   id: string;
   status: string;
@@ -55,6 +57,7 @@ export function Experiments({
   revision: number;
 }) {
   const [choice, select] = useState("");
+  const [usage, setUsage] = useState("");
   const [plan, setPlan] = useState<Plan>();
   const [rows, set] = useState<Experiment[]>();
   const [versions, save] = useState<Version[]>([]);
@@ -68,11 +71,22 @@ export function Experiments({
     async function load() {
       try {
         const [a, b] = await Promise.all([
-          call<{ items: Experiment[]; plan: Plan }>("listExperiments"),
+          call<{
+            items: Experiment[];
+            plan: Plan;
+            attempts: number;
+            limit: number;
+          }>("listExperiments"),
           call<{ items: Version[] }>("listVersions"),
         ]);
         if (!live) return;
         set(a.items);
+        setUsage(
+          a.attempts +
+            " / " +
+            a.limit +
+            " model attempts used across this installation, including retries",
+        );
         setPlan(a.plan);
         save(b.items);
         fail(false);
@@ -80,7 +94,7 @@ export function Experiments({
           a.items.some(
             (e) =>
               ["queued", "running"].includes(e.status) &&
-              Date.now() - Date.parse(e.updatedAt) < 300000,
+              Date.now() - Date.parse(e.updatedAt) < 900000,
           )
         )
           timer = window.setTimeout(load, 8000);
@@ -115,6 +129,9 @@ export function Experiments({
             Synthetic benchmarks · {plan.datasetVersion} · {plan.development}{" "}
             development cases · {plan.heldOut} held-out cases
           </small>
+          <p>
+            <small>{usage}</small>
+          </p>
           <Lineage
             active={version}
             versions={versions}
@@ -145,6 +162,11 @@ export function Experiments({
                   <p>
                     {new Date(e.createdAt).toLocaleString()} · {e.actor}
                   </p>
+                  {e.batch && (
+                    <p>
+                      Batch {e.batch.slice(0, 8)} · {e.focus}
+                    </p>
+                  )}
                   <Decision trial={e} active={version.id} plan={plan} />
                   {e.hypothesis && (
                     <p>
@@ -231,7 +253,7 @@ export function Experiments({
                         isDisabled={busy || stale || !!e.check}
                         onClick={() => act("approveCandidate", args)}
                       >
-                        Approve and activate
+                        Approve and activate as parent
                       </Button>
                       <Button
                         isDisabled={busy}

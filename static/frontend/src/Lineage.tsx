@@ -136,7 +136,8 @@ export function Lineage({
   plan: Plan;
 }) {
   const { nodes, rows, columns } = layout(active, versions, trials);
-  const [stats, toggle] = useState(false);
+  const [view, toggle] = useState("Tree");
+  const stats = view === "Stats";
   const selectedNode =
     nodes.find((n) => (n.trial?.id ?? n.id) === selected) ??
     nodes.find((n) => n.id === active.id);
@@ -156,21 +157,24 @@ export function Lineage({
       scroller.scrollTop =
         target.offsetTop - (scroller.clientHeight - target.offsetHeight) / 2;
     }
-  }, [selected, stats, columns, rows]);
+  }, [selected, view, columns, rows]);
   const select = (n: Branch) => {
     choose(n.trial?.id ?? n.id);
-    toggle(false);
+    toggle("Tree");
   };
   return (
     <>
       <div className="line-head">
         <div role="group" aria-label="Benchmark view" className="segment">
-          <button aria-pressed={!stats} onClick={() => toggle(false)}>
-            Tree
-          </button>
-          <button aria-pressed={stats} onClick={() => toggle(true)}>
-            Stats
-          </button>
+          {["Tree", "Compare", "Stats"].map((name) => (
+            <button
+              key={name}
+              aria-pressed={view === name}
+              onClick={() => toggle(name)}
+            >
+              {name}
+            </button>
+          ))}
         </div>
         <div className="line-legend">
           {Array.from(new Set(nodes.map((n) => status(n, active.id)))).map(
@@ -183,16 +187,22 @@ export function Lineage({
           )}
         </div>
       </div>
-      {stats ? (
+      {view === "Compare" ? (
+        <Comparison trials={trials} selected={selected} choose={choose} />
+      ) : stats ? (
         <div className="scroll">
           <table>
-            <caption>Recent synthetic evaluations</caption>
+            <caption>Recent synthetic evaluations · development scores</caption>
             <thead>
               <tr>
                 {[
                   "Candidate",
                   "Parent",
+                  "Generation",
                   "Status",
+                  "Recall",
+                  "Precision",
+                  "Tokens",
                   "Runs",
                   "Development change",
                   "Verification",
@@ -215,7 +225,11 @@ export function Lineage({
                         </button>
                       </td>
                       <td>{e.baseline.id.slice(0, 8)}</td>
+                      <td>{n.depth}</td>
                       <td>{e.status}</td>
+                      <td>{measure(e.metrics[0]?.candidate.recall)}</td>
+                      <td>{measure(e.metrics[0]?.candidate.precision)}</td>
+                      <td>{e.metrics[0]?.candidate.tokens ?? "—"}</td>
                       <td>{e.runs}</td>
                       <td>{change(e) || "Unavailable"}</td>
                       <td>
@@ -262,7 +276,11 @@ export function Lineage({
                 s = status(n, active.id);
               const title =
                 n.version?.config.instructions ??
-                (s === "failed" ? "Generation failed" : "Generating prompt…");
+                (s === "failed"
+                  ? "Generation failed"
+                  : s === "rejected"
+                    ? "Duplicate configuration"
+                    : t?.focus || "Generating prompt…");
               return (
                 <button
                   type="button"
@@ -403,7 +421,7 @@ export function Decision({
         {e.gateReasons.map((reason) => (
           <p key={reason}>{reason}</p>
         ))}
-        {dev && (
+        {dev && change(e) && (
           <p>
             Development recall changed by {change(e).replace(" recall", "")}{" "}
             against a required gain of{" "}
@@ -432,6 +450,123 @@ export function Decision({
           version changes the parent for future trials.
         </p>
       </details>
+    </>
+  );
+}
+
+function measure(value?: number | null) {
+  return value == null ? "—" : (value * 100).toFixed(1) + "%";
+}
+function Comparison({
+  trials,
+  selected,
+  choose,
+}: {
+  trials: Experiment[];
+  selected: string;
+  choose: (id: string) => void;
+}) {
+  const [split, setSplit] = useState("development");
+  const current =
+    trials.find((t) => t.id === selected) ??
+    trials.find((t) => t.baseline.id === selected) ??
+    trials[0];
+  if (!current) return <p>No candidates to compare yet.</p>;
+  const group = (t: Experiment) => t.batch ?? t.id;
+  const peers = trials.filter(
+    (t) => group(t) === group(current) && t.baseline.id === current.baseline.id,
+  );
+  const result = (t: Experiment) => t.metrics.find((m) => m.split === split);
+  const control = peers.map(result).find(Boolean)?.baseline;
+  const cells = (s?: Experiment["metrics"][number]["candidate"]) => (
+    <>
+      <td>{measure(s?.recall)}</td>
+      <td>{measure(s?.precision)}</td>
+      <td>{measure(s?.criticalRecall)}</td>
+      <td>{measure(s?.grounding)}</td>
+      <td>{s?.tokens ?? "—"}</td>
+      <td>{s?.ms ?? "—"}</td>
+    </>
+  );
+  return (
+    <>
+      <div className="line-head">
+        <label>
+          Batch{" "}
+          <select
+            value={group(current)}
+            onChange={(event) =>
+              choose(trials.find((t) => group(t) === event.target.value)!.id)
+            }
+          >
+            {Array.from(new Set(trials.map(group))).map((id) => (
+              <option key={id} value={id}>
+                {id.slice(0, 8)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="segment">
+          {["development", "held-out"].map((v) => (
+            <button
+              key={v}
+              aria-pressed={split === v}
+              onClick={() => setSplit(v)}
+            >
+              {v === "development" ? "Development" : "Held-out"}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="scroll">
+        <table>
+          <caption>
+            {peers.length} candidate{peers.length === 1 ? "" : "s"} · Select a
+            row’s prompt to inspect its decision below. A dash means no score.
+          </caption>
+          <thead>
+            <tr>
+              {[
+                "Prompt",
+                "Focus",
+                "Status",
+                "Recall",
+                "Precision",
+                "Critical recall",
+                "Grounding",
+                "Tokens",
+                "Time (ms)",
+              ].map((h) => (
+                <th key={h}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th>Parent {current.baseline.id.slice(0, 8)}</th>
+              <td>Baseline</td>
+              <td>{control ? "Measured" : "—"}</td>
+              {cells(control)}
+            </tr>
+            {peers.map((t) => (
+              <tr key={t.id} className={t.id === selected ? "chosen" : ""}>
+                <th>
+                  <button
+                    className="line-link"
+                    aria-pressed={t.id === selected}
+                    onClick={() => choose(t.id)}
+                  >
+                    {(t.candidate?.id ?? t.id).slice(0, 8)}
+                  </button>
+                </th>
+                <td>{t.focus ?? "Individual trial"}</td>
+                <td>{t.check ?? t.status}</td>
+                {cells(result(t)?.candidate)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }

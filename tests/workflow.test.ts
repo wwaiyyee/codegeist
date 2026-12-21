@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { cases } from "../src/evolution/cases";
 import { active, key } from "../src/storage/store";
 import { worker } from "../src/orchestration/jobs";
+import { experiments } from "../src/evolution/resolvers";
 import { registry } from "../src/governance/registry";
 import type { Assessment } from "../src/contracts";
 
@@ -44,14 +45,30 @@ vi.mock("../src/governance/access", () => ({
   access: async () => ({ p: "1", actor: "reviewer", reviewer: true }),
 }));
 vi.mock("../src/governance/feedback", () => ({
+  checked: async () => ({
+    f: {
+      reviewStatus: "verified",
+      reviewer: "admin",
+      observed: "testing",
+      expected: "rollback",
+    },
+  }),
   audit: () => ({ k: "audit", value: {} }),
 }));
 vi.mock("../src/orchestration/inference", () => ({
   runRole,
-  generate: async () => ({
+  generate: async (
+    _schema: unknown,
+    _instruction: string,
+    input: { objective: string },
+  ) => ({
     output: {
       hypothesis: "test",
-      config: { instructions: "test", retrievalStrategy: "links", budget: 3 },
+      config: {
+        instructions: input.objective ?? "test",
+        retrievalStrategy: "links",
+        budget: 3,
+      },
     },
   }),
 }));
@@ -137,4 +154,86 @@ test("rollback restores the previously approved configuration and rejects replay
   expect(await active("1")).toEqual(first);
   await expect(methods.rollback(args)).rejects.toThrow();
   expect(db.get("audit").reason).toBe("trial ended");
+});
+
+test("three siblings share controls, verify separately and branch from the human choice", async () => {
+  const methods: Record<string, (arg: any) => Promise<any>> = {};
+  const resolver = {
+    define: (name: string, fn: (typeof methods)[string]) => {
+      methods[name] = fn;
+    },
+  } as unknown as Resolver;
+  experiments(resolver);
+  registry(resolver);
+  const first = await active("1");
+  const payload = { feedbackId: randomUUID(), parentId: first.id, count: 3 };
+  const { ids } = await methods.startExperiment({ payload });
+  expect(ids).toHaveLength(3);
+  await expect(methods.startExperiment({ payload })).rejects.toThrow("running");
+  runRole.mockClear();
+  runRole.mockImplementation(async (_role, data, config) => {
+    const c = cases.find((c) => c.contextSnapshot === data)!;
+    const omit =
+      c === cases[0] &&
+      (config.instructions === first.config.instructions ||
+        config.instructions === "Risk discovery");
+    return {
+      model: "fixture",
+      ms: 5,
+      tokens: 10,
+      output: {
+        summary: "test",
+        unknowns: [],
+        findings: omit
+          ? []
+          : c.expectedRiskIds.map((risk) => ({
+              risk,
+              evidenceIds: [data.issues[0].id],
+            })),
+      },
+    };
+  });
+  for (let step = 0; step <= 20; step++)
+    for (const id of ids) {
+      const event = {
+        queueName: "genesis-work",
+        jobId: id,
+        eventId: randomUUID(),
+        body: { project: "1", id, type: "experiment", step },
+      } as AsyncEvent;
+      await worker(event);
+      await worker(event);
+    }
+  const entries = ids.map((id: string) => db.get(key("1", "experiment", id)));
+  expect(entries.map((e: any) => e.status)).toEqual([
+    "rejected",
+    "eligible",
+    "eligible",
+  ]);
+  expect(runRole).toHaveBeenCalledTimes(10 + 6 + 10 + 10);
+  expect(await active("1")).toEqual(first);
+  const approve = (i: number) =>
+    methods.approveCandidate({
+      payload: { expectedActiveVersionId: first.id, experimentId: ids[i] },
+    });
+  await expect(approve(0)).rejects.toThrow();
+  await approve(2);
+  await expect(approve(1)).rejects.toThrow();
+  const winner = await active("1");
+  expect(winner.id).toBe(entries[2].candidate.id);
+  await expect(methods.startExperiment({ payload })).rejects.toThrow(
+    "Parent changed",
+  );
+  const child = await methods.startExperiment({
+    payload: { ...payload, parentId: winner.id, count: 1 },
+  });
+  expect(db.get(key("1", "experiment", child.id)).baseline).toEqual(winner);
+  await methods.rollback({
+    payload: {
+      expectedActiveVersionId: winner.id,
+      versionId: first.id,
+      reason: "test complete",
+    },
+  });
+  expect(await active("1")).toEqual(first);
 });

@@ -8,6 +8,8 @@ import { key, now, read } from "../storage/store";
 
 export type Experiment = {
   id: string;
+  batch?: string;
+  focus?: string;
   projectId: string;
   feedbackId: string;
   actor: string;
@@ -43,11 +45,38 @@ export async function advance(
   try {
     e.status = "running";
     if (!step) {
+      const configs = e.batch ? key(p, "configs", e.batch) : "";
+      const previous = configs
+        ? ((await kvs.get<Version["config"][]>(configs)) ?? [])
+        : [];
       const { output } = await generate(
         mutation,
-        "Propose a short improved Jira investigation instruction and hypothesis from a verified category and certainty correction. None means false positive. Do not introduce tools, rules or secrets. Keep each string under 240 characters.",
-        { baseline: e.baseline.config, correction: e.signal },
+        "Propose a short improved Jira investigation instruction and hypothesis from a verified category and certainty correction. None means false positive. Do not introduce tools, rules or secrets. Focus on the requested objective. Avoid repeating the parent or sibling configurations. Keep each string under 240 characters.",
+        {
+          baseline: e.baseline.config,
+          correction: e.signal,
+          objective: e.focus,
+          previous,
+        },
       );
+      if (configs) {
+        const nextConfig = output.config;
+        if (
+          [e.baseline.config, ...previous].some(
+            (c) =>
+              c.budget === nextConfig.budget &&
+              c.retrievalStrategy === nextConfig.retrievalStrategy &&
+              c.instructions.trim().toLowerCase() ===
+                nextConfig.instructions.trim().toLowerCase(),
+          )
+        ) {
+          e.status = "rejected";
+          e.gateReasons = ["Duplicate configuration. No benchmark needed."];
+          await save();
+          return;
+        }
+        await kvs.set(configs, [...previous, nextConfig]);
+      }
       e.candidate = {
         ...e.baseline,
         id: randomUUID(),
@@ -61,13 +90,24 @@ export async function advance(
       const side = step % 2 ? "baseline" : "candidate";
       const version = e[side];
       if (!version) throw Error("Missing candidate");
-      const stage = await runRole(
-        "Investigation",
-        c.contextSnapshot,
-        version.config,
-        "",
-        [],
-      );
+      // The queue serializes all model work. Reuse only a fresh parent run in this batch.
+      const cache =
+        side === "baseline" && e.batch
+          ? key(p, "control", e.batch + ":" + step)
+          : "";
+      const prior = cache
+        ? await kvs.get<Awaited<ReturnType<typeof runRole>>>(cache)
+        : undefined;
+      const stage =
+        prior ??
+        (await runRole(
+          "Investigation",
+          c.contextSnapshot,
+          version.config,
+          "",
+          [],
+        ));
+      if (cache && !prior) await kvs.set(cache, stage);
       e.rawRuns.push({ ...stage, side, role: "Investigation", caseId: c.id });
       if (step === developmentRuns || step === totalRuns) {
         const result = evaluate(
