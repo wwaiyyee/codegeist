@@ -34,3 +34,20 @@ test('undefined precision, missing usage and incomplete runs cannot pass',()=>{
 test('reject changes to protected settings',()=>{
   expect(mutation.safeParse({hypothesis:'test',config:{instructions:'test',retrievalStrategy:'links',budget:2,tools:['write']}}).success).toBe(false);
 });
+
+import {ensureCurrent,eligible} from '../src/governance/rules';
+import type {Experiment} from '../src/evolution/engine';
+test('reviewer authority and current version are mandatory',()=>{
+  expect(()=>ensureCurrent(false,'one','one')).toThrow();
+  expect(()=>ensureCurrent(true,'two','one')).toThrow();
+  ensureCurrent(true,'one','one');
+});
+test('promotion recomputes both gates from raw results',()=>{
+  const e={status:'eligible',datasetVersion:'synthetic-1',baseline:{id:'a'},candidate:{id:'b',parentId:'a'},rawRuns:fixtures(),gateReasons:[]} as unknown as Experiment;
+  expect(()=>eligible(e,'a')).toThrow();
+  e.rawRuns[0].output.findings=[];
+  expect(eligible(e,'a').id).toBe('b');
+  expect(()=>eligible(e,'b')).toThrow();
+  e.rawRuns[13].output.findings=[];
+  expect(()=>eligible(e,'a')).toThrow();
+});

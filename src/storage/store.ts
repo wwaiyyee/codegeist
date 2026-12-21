@@ -29,7 +29,7 @@ export async function active(p:string){
     if(existing)return existing;
     const seed:Version={id:randomUUID(),parentId:null,role:'Investigation',createdAt:now(),allowedTools:[],
       config:{instructions:'Identify concrete release risks from visible evidence. Cite the affected issue for every finding.',retrievalStrategy:'issues',budget:3}};
-    await kvs.transact().set(k,seed).set(key(p,'version',seed.id),seed).execute();
+    await kvs.transact().set(k,seed).set(key(p,'version',seed.id),seed).set(historyKey(p,'approved',seed.id),seed).execute();
     return seed;
   });
 }

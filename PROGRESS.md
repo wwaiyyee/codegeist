@@ -25,3 +25,6 @@ Typecheck, 11 tests, build, Forge lint and development deploy passed. Project-ad
 
 ## Phase 5 · development 3.4.0
 Backend typecheck, 15 tests, Forge lint and development deploy passed with unchanged frontend. Frozen synthetic-1 has six development and four held-out cases. Each queue step executes one inference and records usage. No reviewed correction or actual experiment result yet. Next verify serialized governance and surface metrics.
+
+## Phase 6 · development 3.5.0
+npm run typecheck, npm test (17 passing), npm run build, forge lint and forge deploy -e development --non-interactive passed. Added comparison, approval, rejection and rollback. A project lock serializes writes and a KVS transaction updates pointer, experiment, immutable version and audit event. Both gates are recalculated. Fixture tests verify stale and unauthorized requests. No production release, live approval or performance claim.

@@ -18,3 +18,4 @@ textarea { width:100%; box-sizing:border-box; min-height:74px; background:var(--
 fieldset label { margin:12px 0; max-width:72ch; }
 .scroll { overflow:auto; }
 td, th { padding:10px 8px; vertical-align:top; border-bottom:1px solid var(--ds-border); }
+pre { max-height:360px; overflow:auto; } caption { text-align:left; margin-top:16px; }

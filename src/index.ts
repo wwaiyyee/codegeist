@@ -64,4 +64,6 @@ import {feedback} from "./governance/feedback";
 feedback(resolver);
 import {experiments} from "./evolution/resolvers";
 experiments(resolver);
+import {registry} from "./governance/registry";
+registry(resolver);
 export const handler = resolver.getDefinitions();

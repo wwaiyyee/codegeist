@@ -1,3 +1,4 @@
+import {Experiments} from './Experiments';
 import {useState,useEffect} from 'react';
 import Button from '@atlaskit/button/default/button';
 import {router} from '@forge/bridge';
@@ -9,6 +10,7 @@ export function Lab({version,reviewer,update}:{version:Version;reviewer:boolean;
   const [items,set]=useState<Feedback[]>([]);
   const [events,audit]=useState<Audit[]>([]);
   const [message,say]=useState('Loading corrections…');
+  const [revision,increment]=useState(0);
   const [busy,wait]=useState(false);
   async function load(){
     try{
@@ -21,7 +23,7 @@ export function Lab({version,reviewer,update}:{version:Version;reviewer:boolean;
   useEffect(()=>{if(reviewer)void load();},[reviewer]);
   async function act(name:string,args:Record<string,unknown>){
     wait(true);
-    try{await call(name,args);update();await load();}
+    try{await call(name,args);update();increment(x=>x+1);await load();}
     catch{say('Action unavailable. Check permissions, current status and evidence.');}
     finally{wait(false);}
   }
@@ -36,7 +38,10 @@ export function Lab({version,reviewer,update}:{version:Version;reviewer:boolean;
       <p>{f.reviewStatus} {f.reviewer && ' · '+f.reviewer}</p>
       {f.reviewStatus==='pending' && <><Button isDisabled={busy} onClick={()=>act('reviewFeedback',{id:f.id,decision:'verified'})}>Verify correction</Button>
       <Button isDisabled={busy} onClick={()=>act('reviewFeedback',{id:f.id,decision:'rejected'})}>Reject</Button></>}
+      {f.reviewStatus==='verified' && <><p>Send only the risk categories and baseline configuration to Gemini. Up to 21 synthetic model calls plus bounded retries.</p>
+      <Button isDisabled={busy} onClick={()=>act('startExperiment',{feedbackId:f.id})}>Run experiment</Button></>}
     </article>)}
+    <Experiments version={version} revision={revision} busy={busy} act={act}/>
     <h2>Audit history</h2>{!events.length?'No recent events.':events.map(e=><p key={e.id}>{new Date(e.timestamp).toLocaleString()} · {e.action} · {e.targetId.slice(0,8)} · {e.actor}</p>)}
     </>}
   </section>;
