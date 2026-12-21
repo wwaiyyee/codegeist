@@ -1,3 +1,4 @@
+import {advance} from "../evolution/engine";
 import {Queue,AsyncEvent} from '@forge/events';
 import {kvs} from '@forge/kvs';
 import {randomUUID} from 'node:crypto';
@@ -16,7 +17,7 @@ export async function worker(event:AsyncEvent){
   const task=job.parse(event.body);
   const {project,id,step}=task;
   const k=key(project,task.type,id);
-  if(task.type==='experiment')throw Error('Experiment unavailable');
+  if(task.type==="experiment")return advance(project,id,step,()=>enqueue({...task,step:step+1}));
   const a=await read<Assessment>(k);
   if(a.stages.length!==step || !['queued','running'].includes(a.status))return;
   const save=()=>kvs.set(k,{...a,updatedAt:now()});

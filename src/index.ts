@@ -62,4 +62,6 @@ assessments(resolver);
 export {worker} from "./orchestration/jobs";
 import {feedback} from "./governance/feedback";
 feedback(resolver);
+import {experiments} from "./evolution/resolvers";
+experiments(resolver);
 export const handler = resolver.getDefinitions();
