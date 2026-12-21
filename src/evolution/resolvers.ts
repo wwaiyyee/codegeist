@@ -16,7 +16,7 @@ import {
 } from "../storage/store";
 import { enqueue } from "../orchestration/jobs";
 import { Experiment } from "./engine";
-import { datasetVersion } from "./cases";
+import { datasetVersion, benchmarkPlan } from "./cases";
 
 export function experiments(r: Resolver) {
   r.define("startExperiment", async ({ context, payload }) => {
@@ -93,6 +93,7 @@ export function experiments(r: Resolver) {
         .map((ref) => read<Experiment>(key(p, "experiment", ref.id))),
     );
     return {
+      plan: benchmarkPlan,
       items: rows.map(({ rawRuns, ...e }) => ({ ...e, runs: rawRuns.length })),
     };
   });

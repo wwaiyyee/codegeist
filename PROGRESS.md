@@ -35,3 +35,9 @@ npm run typecheck, npm test (17 passing), npm run build, forge lint and forge de
 - Observed stage time and usage in Jira. Investigation 1332 ms / 494 tokens, red team 1219 ms / 534 tokens, scenario 1407 ms / 680 tokens, decision 1191 ms / 677 tokens. Total reported tokens 2385. Durations exclude queue wait. No inference cost inferred from usage.
 - 3.6.0 groups related observations, supports certainty corrections and displays elapsed time. npm run typecheck, npm test (20 passing), npm run build, git diff --check, forge lint and development deployment passed. Mocked integration tests cover duplicate delivery, early rejection, rollback and replay.
 - Reopened persisted report in History after deployment. With human authorization, corrected the uncertain recovery requirement, verified the review audit entry and launched one synthetic experiment. No promotion authorized.
+
+## Phase 7 · development 3.7.0
+
+- Verified the active investigation version remained unchanged and the queued experiment generated a new configuration. Observed the two initial development runs. Chrome changed focus during the final results check. Final metrics and candidate status still require verification.
+- Release preview limits, review counts, benchmark counts and history statuses now come from server data. Admin controls use live project permissions. The frozen labeled dataset remains server-side. No report, winner, version ID or Jira project is seeded into the production UI.
+- npm run typecheck passed. npm test passed 20 backend and 3 React tests using isolated mocks. npm run build succeeded with third-party source map warnings. git diff --check and forge lint passed. forge deploy -e development --non-interactive deployed 3.7.0. Live promotion, rollback, dark mode and narrow layout validation remain pending.

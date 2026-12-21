@@ -92,3 +92,14 @@ export const cases = scenarios.map(
     };
   },
 );
+
+export const developmentRuns =
+  cases.filter((c) => c.split === "development").length * 2;
+export const totalRuns = cases.length * 2;
+export const benchmarkPlan = {
+  datasetVersion,
+  development: developmentRuns / 2,
+  heldOut: (totalRuns - developmentRuns) / 2,
+  totalRuns,
+  maxCalls: totalRuns + 1,
+};

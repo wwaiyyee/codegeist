@@ -39,6 +39,13 @@ export function Experiments({
   busy: boolean;
   revision: number;
 }) {
+  type Plan = {
+    development: number;
+    heldOut: number;
+    totalRuns: number;
+    datasetVersion: string;
+  };
+  const [plan, setPlan] = useState<Plan>();
   const [rows, set] = useState<Experiment[]>();
   const [versions, save] = useState<Version[]>([]);
   const [error, fail] = useState(false);
@@ -51,11 +58,12 @@ export function Experiments({
     async function load() {
       try {
         const [a, b] = await Promise.all([
-          call<{ items: Experiment[] }>("listExperiments"),
+          call<{ items: Experiment[]; plan: Plan }>("listExperiments"),
           call<{ items: Version[] }>("listVersions"),
         ]);
         if (!live) return;
         set(a.items);
+        setPlan(a.plan);
         save(b.items);
         fail(false);
         if (
@@ -80,8 +88,13 @@ export function Experiments({
     <>
       <h2>Synthetic benchmarks</h2>
       <p>
-        Six development cases and four held-out cases. A small test set cannot
-        establish real-world performance.
+        {plan && (
+          <>
+            {plan.datasetVersion} · {plan.development} development cases and{" "}
+            {plan.heldOut} held-out cases.{" "}
+          </>
+        )}{" "}
+        A small test set cannot establish real-world performance.
       </p>
       <Button onClick={() => reload(refresh + 1)}>Refresh experiments</Button>
       {error ? (
@@ -100,7 +113,7 @@ export function Experiments({
           return (
             <article className="issue" key={e.id}>
               <strong>
-                {e.status} · {e.runs} of 20 possible runs
+                {e.status} · {e.runs} of {plan?.totalRuns} possible runs
               </strong>
               <p>
                 {new Date(e.createdAt).toLocaleString()} · {e.actor}

@@ -1,6 +1,6 @@
 import type { Experiment } from "../evolution/engine";
 import { evaluate } from "../evolution/score";
-import { datasetVersion } from "../evolution/cases";
+import { datasetVersion, totalRuns } from "../evolution/cases";
 export function ensureCurrent(
   reviewer: boolean,
   active: string,
@@ -16,7 +16,7 @@ export function eligible(e: Experiment, active: string) {
     e.datasetVersion !== datasetVersion ||
     !e.candidate ||
     e.candidate.parentId !== active ||
-    e.rawRuns.length !== 20 ||
+    e.rawRuns.length !== totalRuns ||
     e.gateReasons.length
   )
     throw Error("Ineligible");

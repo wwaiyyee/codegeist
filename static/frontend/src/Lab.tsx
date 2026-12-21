@@ -129,8 +129,8 @@ export function Lab({
                 <>
                   <p>
                     Send only the risk categories, certainty and baseline
-                    configuration to Gemini. Up to 21 synthetic model calls plus
-                    bounded retries.
+                    configuration to Gemini. The model tests both versions on
+                    synthetic cases with bounded retries.
                   </p>
                   <Button
                     isDisabled={busy}

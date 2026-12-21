@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { kvs } from "@forge/kvs";
 import { Version, mutation } from "../contracts";
 import { generate, runRole } from "../orchestration/inference";
-import { cases } from "./cases";
+import { cases, developmentRuns, totalRuns } from "./cases";
 import { Run, evaluate } from "./score";
 import { key, now, read } from "../storage/store";
 
@@ -69,15 +69,15 @@ export async function advance(
         [],
       );
       e.rawRuns.push({ ...stage, side, role: "Investigation", caseId: c.id });
-      if (step === 12 || step === 20) {
+      if (step === developmentRuns || step === totalRuns) {
         const result = evaluate(
           e.rawRuns,
-          step === 12 ? "development" : "held-out",
+          step === developmentRuns ? "development" : "held-out",
         );
         e.metrics.push(result);
         e.gateReasons = result.reasons;
         if (result.reasons.length) e.status = "rejected";
-        else if (step === 20) e.status = "eligible";
+        else if (step === totalRuns) e.status = "eligible";
       }
     }
     e.step++;

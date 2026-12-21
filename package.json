@@ -22,7 +22,7 @@
     "zod": "^4.6.7"
   },
   "scripts": {
-    "test": "vitest run",
+    "test": "vitest run tests/ && npm test --prefix static/frontend",
     "typecheck": "tsc --noEmit && tsc -p static/frontend",
     "build": "npm run build --prefix static/frontend"
   }

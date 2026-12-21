@@ -13,6 +13,7 @@ type Finding = {
   uncertainty: boolean;
 };
 type ReportData = {
+  roles: string[];
   id: string;
   actor: string;
   version: { id: string };
@@ -99,7 +100,7 @@ export function Report({ id }: { id: string }) {
         {new Date(a.data.retrievedAt).toLocaleString()}
       </small>
       <p role="status">
-        {a.stages.length}/4 reviews complete ·{" "}
+        {a.stages.length}/{a.roles.length} reviews complete ·{" "}
         {a.reason ||
           (stale ? "Delayed. Refresh this report or start a new review." : "")}
       </p>
@@ -111,7 +112,7 @@ export function Report({ id }: { id: string }) {
         {issues.filter((i) => i.blocker && !i.done).length} open blockers ·{" "}
         {cited.size}/{issues.length} issues cited
       </p>
-      <p>{a.stages[3]?.output.summary}</p>
+      <p>{a.stages.find((s) => s.role === "Decision")?.output.summary}</p>
       {a.policyReasons?.map((reason) => (
         <p key={reason}>{reason}</p>
       ))}
@@ -191,7 +192,13 @@ export function Report({ id }: { id: string }) {
 export function History() {
   const [rows, set] =
     useState<
-      { id: string; createdAt: string; versionId: string; actor: string }[]
+      {
+        id: string;
+        createdAt: string;
+        versionId: string;
+        actor: string;
+        status: string;
+      }[]
     >();
   const [id, open] = useState("");
   const [error, fail] = useState(false);
@@ -213,7 +220,7 @@ export function History() {
                 <p key={row.id}>
                   <Button onClick={() => open(row.id)}>
                     {new Date(row.createdAt).toLocaleString()} · Agent{" "}
-                    {row.versionId.slice(0, 8)}
+                    {row.versionId.slice(0, 8)} · {row.status}
                   </Button>
                 </p>
               ))}

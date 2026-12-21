@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { randomUUID, createHash } from "node:crypto";
-import { id, snapshot, short, Snapshot } from "../contracts";
+import { limits, id, snapshot, short, Snapshot } from "../contracts";
 
 const version = z.object({
   id,
@@ -29,20 +29,20 @@ const row = z.object({
   }),
 });
 const page = z.object({
-  issues: z.array(row).max(13),
+  issues: z.array(row).max(limits.issues + 1),
   isLast: z.boolean().optional(),
   nextPageToken: short.or(z.string().max(4096)).optional(),
 });
 function excerpt(value: unknown, depth = 0): string {
   if (depth > 8 || !value || typeof value !== "object") return "";
   const node = value as { text?: unknown; content?: unknown };
-  if (typeof node.text === "string") return node.text.slice(0, 360);
+  if (typeof node.text === "string") return node.text.slice(0, limits.excerpt);
   return Array.isArray(node.content)
     ? node.content
         .slice(0, 12)
         .map((v) => excerpt(v, depth + 1))
         .join(" ")
-        .slice(0, 360)
+        .slice(0, limits.excerpt)
     : "";
 }
 export function digest(s: Snapshot) {
@@ -80,7 +80,7 @@ export async function collect(
         !f.fixVersions.some((x) => x.id === releaseId)
       )
         throw Error("Issue outside release");
-      if (issues.length === 12) {
+      if (issues.length === limits.issues) {
         missing.add("Issue limit reached");
         break;
       }
@@ -104,7 +104,7 @@ export async function collect(
         retrievedAt,
         excerpt: (f.summary + " " + excerpt(f.description))
           .trim()
-          .slice(0, 360),
+          .slice(0, limits.excerpt),
         status: f.status.name,
         done: f.status.statusCategory.key === "done",
         blocker: f.priority?.name.toLowerCase() === "blocker",
@@ -116,7 +116,7 @@ export async function collect(
       if (!result.isLast) missing.add("Pagination incomplete");
       break;
     }
-    if (n === 3 || issues.length === 12) {
+    if (n === 3 || issues.length === limits.issues) {
       missing.add("Issue limit reached");
       break;
     }

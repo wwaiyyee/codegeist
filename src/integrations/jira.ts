@@ -1,3 +1,4 @@
+import { limits } from "../contracts";
 import api, { route } from "@forge/api";
 import { collect } from "./context";
 export async function contextFor(project: string, release: string) {
@@ -25,7 +26,7 @@ export async function contextFor(project: string, release: string) {
             "status",
             "issuelinks",
           ],
-          maxResults: 13,
+          maxResults: limits.issues + 1,
           nextPageToken,
         }),
       });

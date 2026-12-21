@@ -15,6 +15,7 @@ type Issue = {
 };
 export type PreviewData = {
   hash: string;
+  limits: { issues: number; excerpt: number };
   data: {
     name: string;
     issues: Issue[];
@@ -85,8 +86,9 @@ export function Preview({ releaseId }: { releaseId: string }) {
         blockers
       </p>
       <small>
-        Retrieved {new Date(retrievedAt).toLocaleString()} · Up to 12 issues and
-        360 characters per excerpt
+        Retrieved {new Date(retrievedAt).toLocaleString()} · Up to{" "}
+        {result.limits.issues} issues and
+        {result.limits.excerpt} characters per excerpt
       </small>
       {missingSources.map((m) => (
         <p key={m}>{m}</p>

@@ -70,9 +70,11 @@ export default function App() {
         <small>
           Active agent · {registry?.version.id.slice(0, 8) || "Unavailable"}
         </small>
-        <Button onClick={refresh} isDisabled={!page}>
-          Refresh releases
-        </Button>
+        {tab === "Release intelligence" && (
+          <Button onClick={refresh} isDisabled={!page}>
+            Refresh releases
+          </Button>
+        )}
       </header>
       <nav aria-label="Genesis views">
         {["Release intelligence", "Evolution lab", "History"].map((t) => (
@@ -136,18 +138,20 @@ export default function App() {
               </>
             )}
           </section>
-          <details>
-            <summary>Gemini connection · project admins</summary>
-            <p>
-              Checks structured output using synthetic data only. No Jira
-              content is sent. Successful results are cached. Google may charge
-              for a new test.
-            </p>
-            <Button onClick={check} isDisabled={checking}>
-              Check connection
-            </Button>
-            <p role="status">{checking ? "Checking Gemini…" : message}</p>
-          </details>
+          {registry?.reviewer && (
+            <details>
+              <summary>Gemini connection · project admins</summary>
+              <p>
+                Checks structured output using synthetic data only. No Jira
+                content is sent. Successful results are cached. Google may
+                charge for a new test.
+              </p>
+              <Button onClick={check} isDisabled={checking}>
+                Check connection
+              </Button>
+              <p role="status">{checking ? "Checking Gemini…" : message}</p>
+            </details>
+          )}
         </>
       )}
     </main>

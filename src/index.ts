@@ -71,7 +71,7 @@ resolver.define("checkInference", async ({ context }) => {
   }
 });
 
-import { request } from "./contracts";
+import { request, limits } from "./contracts";
 import { contextFor } from "./integrations/jira";
 import { digest } from "./integrations/context";
 resolver.define("previewRelease", async ({ context, payload }) => {
@@ -79,7 +79,7 @@ resolver.define("previewRelease", async ({ context, payload }) => {
   const { releaseId } = request.parse(payload);
   try {
     const data = await contextFor(project, releaseId);
-    return { data, hash: digest(data) };
+    return { data, hash: digest(data), limits };
   } catch (e) {
     return {
       error:

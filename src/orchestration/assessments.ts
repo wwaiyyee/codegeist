@@ -3,7 +3,7 @@ import Resolver from "@forge/resolver";
 import { kvs } from "@forge/kvs";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
-import { request, Assessment, uuid } from "../contracts";
+import { request, Assessment, uuid, roles } from "../contracts";
 import { contextFor } from "../integrations/jira";
 import { digest } from "../integrations/context";
 import { identity } from "../integrations/releases";
@@ -88,13 +88,20 @@ export function assessments(r: Resolver) {
     const { id } = z.strictObject({ id: uuid }).parse(payload);
     const a = await authorized(p, id);
     if (a.actor !== accountId) throw Error("Private report");
-    return a;
+    return { ...a, roles };
   });
   r.define("listAssessments", async ({ context }) => {
     const { actor: accountId, p } = await access(context);
     const rows = await recent<{ id: string; actor: string }>(
       key(p, "assessments"),
     );
-    return { items: rows.filter((row) => row.actor === accountId) };
+    const own = rows.filter((row) => row.actor === accountId);
+    const items = await Promise.all(
+      own.map(async (row) => {
+        const report = await read<Assessment>(key(p, "assessment", row.id));
+        return { ...row, status: report.status, updatedAt: report.updatedAt };
+      }),
+    );
+    return { items };
   });
 }
