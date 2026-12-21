@@ -1,3 +1,4 @@
+import { Learning, proposalTask, screen } from "./learning";
 import { randomUUID } from "node:crypto";
 import { kvs } from "@forge/kvs";
 import { Version, mutation } from "../contracts";
@@ -9,6 +10,8 @@ import { key, now, read } from "../storage/store";
 export type Experiment = {
   id: string;
   batch?: string;
+  learning?: Learning;
+  screeningReason?: string;
   focus?: string;
   projectId: string;
   feedbackId: string;
@@ -51,32 +54,15 @@ export async function advance(
         : [];
       const { output } = await generate(
         mutation,
-        "Propose a short improved Jira investigation instruction and hypothesis from a verified category and certainty correction. None means false positive. Do not introduce tools, rules or secrets. Focus on the requested objective. Avoid repeating the parent or sibling configurations. Keep each string under 240 characters.",
+        proposalTask(e.focus, e.learning),
         {
           baseline: e.baseline.config,
           correction: e.signal,
           objective: e.focus,
           previous,
+          development: e.learning,
         },
       );
-      if (configs) {
-        const nextConfig = output.config;
-        if (
-          [e.baseline.config, ...previous].some(
-            (c) =>
-              c.budget === nextConfig.budget &&
-              c.retrievalStrategy === nextConfig.retrievalStrategy &&
-              c.instructions.trim().toLowerCase() ===
-                nextConfig.instructions.trim().toLowerCase(),
-          )
-        ) {
-          e.status = "rejected";
-          e.gateReasons = ["Duplicate configuration. No benchmark needed."];
-          await save();
-          return;
-        }
-        await kvs.set(configs, [...previous, nextConfig]);
-      }
       e.candidate = {
         ...e.baseline,
         id: randomUUID(),
@@ -85,6 +71,21 @@ export async function advance(
         createdAt: now(),
       };
       e.hypothesis = output.hypothesis;
+      const reason = screen(
+        output.config,
+        e.baseline.config,
+        previous,
+        e.learning,
+        e.focus,
+      );
+      if (reason) {
+        e.status = "rejected";
+        e.screeningReason = reason;
+        e.gateReasons = [reason];
+        await save();
+        return;
+      }
+      if (configs) await kvs.set(configs, [...previous, output.config]);
     } else {
       const c = cases[Math.floor((step - 1) / 2)];
       const side = step % 2 ? "baseline" : "candidate";

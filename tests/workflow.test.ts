@@ -15,7 +15,13 @@ const { db, push, runRole } = vi.hoisted(() => ({
   runRole: vi.fn(),
 }));
 vi.mock("@forge/kvs", () => ({
+  WhereConditions: { beginsWith: (s: string) => s },
   kvs: {
+    query: () => ({
+      where: () => ({
+        limit: () => ({ getMany: async () => ({ results: [] }) }),
+      }),
+    }),
     get: async (k: string) => structuredClone(db.get(k)),
     set: async (k: string, v: unknown, opts: { keyPolicy?: string } = {}) => {
       if (opts.keyPolicy === "FAIL_IF_EXISTS" && db.has(k))
@@ -65,7 +71,14 @@ vi.mock("../src/orchestration/inference", () => ({
     output: {
       hypothesis: "test",
       config: {
-        instructions: input.objective ?? "test",
+        instructions:
+          (
+            {
+              "Coverage audit": "Checklist for all risk categories",
+              "Evidence contrast": "Contrast testing evidence",
+              "Failure paths": "Trace failure paths for rollback",
+            } as Record<string, string>
+          )[input.objective] ?? "test",
         retrievalStrategy: "links",
         budget: 3,
       },
@@ -181,7 +194,7 @@ test("three siblings share controls, verify separately and branch from the human
     const omit =
       c === cases[0] &&
       (config.instructions === first.config.instructions ||
-        config.instructions === "Risk discovery");
+        config.instructions === "Checklist for all risk categories");
     return {
       model: "fixture",
       ms: 5,

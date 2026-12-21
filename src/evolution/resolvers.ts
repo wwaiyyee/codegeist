@@ -1,3 +1,4 @@
+import { learn, methods } from "./learning";
 import { isDeepStrictEqual } from "node:util";
 import { replay, thresholds } from "./score";
 import Resolver from "@forge/resolver";
@@ -21,6 +22,17 @@ import { enqueue } from "../orchestration/jobs";
 import { Experiment } from "./engine";
 import { datasetVersion, benchmarkPlan } from "./cases";
 
+async function history(p: string) {
+  const refs = await recent<{ id: string; siblings?: string[] }>(
+    key(p, "experiments"),
+  );
+  const ids = new Set(
+    refs.slice(0, 10).flatMap((ref) => ref.siblings ?? [ref.id]),
+  );
+  return Promise.all(
+    Array.from(ids, (id) => read<Experiment>(key(p, "experiment", id))),
+  );
+}
 export function experiments(r: Resolver) {
   r.define("startExperiment", async ({ context, payload }) => {
     const { actor, p } = await access(context, true);
@@ -60,14 +72,12 @@ export function experiments(r: Resolver) {
       const required = count + ((count + 1) * benchmarkPlan.totalRuns) / 2;
       if (used + required > attemptLimit)
         throw Error("Insufficient attempt allowance");
+      const learning = learn(await history(p), baseline.id);
+      const objectives = Object.keys(methods);
       const focuses =
         count === 1
-          ? ["General improvement"]
-          : [
-              "Risk discovery",
-              "Evidence retrieval",
-              "Precision and uncertainty",
-            ];
+          ? [objectives[learning.batches % objectives.length]]
+          : objectives;
       const ids = focuses.map(() => randomUUID());
       const batch = randomUUID();
       const tx = kvs.transact().set(key(p, "latest"), ids);
@@ -77,6 +87,7 @@ export function experiments(r: Resolver) {
           id,
           batch,
           focus,
+          learning,
           actor,
           projectId: p,
           feedbackId,
@@ -125,16 +136,10 @@ export function experiments(r: Resolver) {
   });
   r.define("listExperiments", async ({ context }) => {
     const { p } = await access(context, true);
-    const refs = await recent<{ id: string; siblings?: string[] }>(
-      key(p, "experiments"),
-    );
-    const ids = new Set(
-      refs.slice(0, 10).flatMap((ref) => ref.siblings ?? [ref.id]),
-    );
-    const rows = await Promise.all(
-      Array.from(ids, (id) => read<Experiment>(key(p, "experiment", id))),
-    );
+    const rows = await history(p);
+    const current = await active(p);
     return {
+      learning: learn(rows, current.id),
       attempts: (await kvs.get<number>("genesis:attempts")) ?? 0,
       limit: attemptLimit,
       plan: { ...benchmarkPlan, ...thresholds },

@@ -22,7 +22,76 @@ export type Plan = {
   recallGain: number;
   tokenRatio: number;
 };
+type Learning = {
+  batches: number;
+  evaluated: number;
+  missed: Record<string, number>;
+  extra: Record<string, number>;
+  childMisses: Record<string, number>;
+  childExtras: Record<string, number>;
+  rejected: { instructions: string; reasons: string[] }[];
+};
+function breakdown(counts: Record<string, number>) {
+  return (
+    Object.entries(counts)
+      .map(([risk, count]) => risk + " × " + count)
+      .join(", ") || "None"
+  );
+}
+function Memory({ data, title }: { data: Learning; title: string }) {
+  return (
+    <details>
+      <summary>
+        {title} · {data.batches} baseline batches · {data.rejected.length}{" "}
+        rejected approaches
+      </summary>
+      {data.batches || data.rejected.length ? (
+        <>
+          <p>
+            Development only. Each shared parent is counted once per batch. The
+            next proposal must address missed parent categories without assuming
+            they apply to every issue.
+          </p>
+          <div className="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Source</th>
+                  <th>Missed risks</th>
+                  <th>False positives</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th>Parent</th>
+                  <td>{breakdown(data.missed)}</td>
+                  <td>{breakdown(data.extra)}</td>
+                </tr>
+                <tr>
+                  <th>{data.evaluated} candidates</th>
+                  <td>{breakdown(data.childMisses)}</td>
+                  <td>{breakdown(data.childExtras)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          {data.rejected.map((r, i) => (
+            <p key={i}>
+              {r.instructions}
+              <br />
+              <strong>{r.reasons.join(" · ")}</strong>
+            </p>
+          ))}
+        </>
+      ) : (
+        <p>No comparable completed development runs for this parent yet.</p>
+      )}
+    </details>
+  );
+}
 export type Experiment = {
+  screeningReason?: string;
+  learning?: Learning;
   batch?: string;
   focus?: string;
   check?: string | null;
@@ -58,6 +127,7 @@ export function Experiments({
 }) {
   const [choice, select] = useState("");
   const [usage, setUsage] = useState("");
+  const [memory, remember] = useState<Learning>();
   const [plan, setPlan] = useState<Plan>();
   const [rows, set] = useState<Experiment[]>();
   const [versions, save] = useState<Version[]>([]);
@@ -74,12 +144,14 @@ export function Experiments({
           call<{
             items: Experiment[];
             plan: Plan;
+            learning?: Learning;
             attempts: number;
             limit: number;
           }>("listExperiments"),
           call<{ items: Version[] }>("listVersions"),
         ]);
         if (!live) return;
+        remember(a.learning);
         set(a.items);
         setUsage(
           a.attempts +
@@ -132,6 +204,7 @@ export function Experiments({
           <p>
             <small>{usage}</small>
           </p>
+          {memory && <Memory data={memory} title="Development memory" />}
           <Lineage
             active={version}
             versions={versions}
@@ -166,6 +239,12 @@ export function Experiments({
                     <p>
                       Batch {e.batch.slice(0, 8)} · {e.focus}
                     </p>
+                  )}
+                  {e.learning && (
+                    <Memory
+                      data={e.learning}
+                      title="Evidence used for this proposal"
+                    />
                   )}
                   <Decision trial={e} active={version.id} plan={plan} />
                   {e.hypothesis && (

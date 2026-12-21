@@ -88,6 +88,8 @@ function change(e?: Experiment) {
 }
 export function explain(t: Experiment, active: string) {
   if (t.check) return t.check;
+  if (t.screeningReason)
+    return "Proposal screened out before inference on benchmark cases. The parent is unchanged.";
   const parent = t.baseline.id.slice(0, 8);
   switch (t.status) {
     case "approved":

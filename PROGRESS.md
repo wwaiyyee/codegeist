@@ -74,3 +74,11 @@ The attempt counter advanced from 17 to 44, matching three proposals plus 24 sco
 - Added development trend bars, paired baseline markers, a remaining-attempt check before queueing and sibling history references for new batches. Expanded judge instructions and prepared [production review](PRODUCTION-REVIEW.md). Production lint passed without deployment. No sharing or submission.
 - npm run typecheck, npm test (22 backend and 8 frontend), npm run build and git diff --check passed. Warnings remained for third-party source maps.
 - Forge lint passed and development 3.10.0 deployed. Reopened Jira, checked all four persisted branches, switched between recall, precision and tokens, and selected the risk discovery bar to open its matching decision. The installation counter remained at 44.
+
+## Candidate quality · development memory
+
+- Replayed the two recorded baseline batches and four measured candidates in Jira on development 3.11.0. The parent missed context twice. Candidates missed context four times and over-reported testing five times, blockers twice and rollback twice. The attempt counter stayed at 44.
+- Proposal generation now uses development error counts, rejected instructions and their development reasons. It treats the correction as historical feedback. The three methods are coverage audit, evidence contrast and failure paths. Proposals must address observed parent misses. English word overlap and method/category signatures screen out repetitive strategies before case inference.
+- The lab exposes current development memory and the frozen input summary for new proposals. Only comparable development runs feed learning. A change to verification outputs does not alter the summary. The evaluation dataset, scoring thresholds and manual promotion rules are unchanged.
+- Added conditional guidance for the observed context and testing confusion. Type checking, build, 27 backend and 8 frontend tests and git diff --check passed. No measured improvement is claimed from these checks.
+- Forge lint passed and development 3.12.0 deployed with the conditional generation guidance. New live inference requires separate authorization.

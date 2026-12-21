@@ -140,11 +140,11 @@ export function Lab({
                 <>
                   <p>
                     Gemini receives risk categories, certainty, the objective
-                    and prompt configurations, including earlier siblings in
-                    this batch. The correction text stays in Forge. All
-                    candidates share a fresh evaluation of parent{" "}
-                    {version.id.slice(0, 8)} on synthetic cases with bounded
-                    retries.
+                    and prompt configurations, including earlier siblings,
+                    rejected instructions and aggregate development errors. The
+                    correction text stays in Forge. All candidates share a fresh
+                    evaluation of parent {version.id.slice(0, 8)} on synthetic
+                    cases with bounded retries.
                   </p>
                   <Button
                     isDisabled={busy}
