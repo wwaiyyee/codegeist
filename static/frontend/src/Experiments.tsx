@@ -1,65 +1,265 @@
-import {useEffect,useState} from 'react';
-import Button from '@atlaskit/button/default/button';
-import {call} from './Preview';
-import type {Version} from './Lab';
+import { useEffect, useState } from "react";
+import Button from "@atlaskit/button/default/button";
+import { call } from "./bridge";
+import type { Version } from "./Lab";
 
-type Score={cases:number;recall:number|null;precision:number|null;criticalRecall:number|null;grounding:number|null;ms:number;tokens:number;missed:number};
-type Experiment={id:string;status:string;actor:string;createdAt:string;updatedAt:string;baseline:Version;candidate?:Version;hypothesis?:string;runs:number;
-  metrics:{split:string;baseline:Score;candidate:Score}[];gateReasons:string[]};
-const pct=(x:number|null)=>x===null?'N/A':(100*x).toFixed(1)+'%';
-export function Experiments({version,act,busy,revision}:{version:Version;act:(action:string,args:Record<string,unknown>)=>Promise<void>;busy:boolean;revision:number}){
-  const [rows,set]=useState<Experiment[]>();
-  const [versions,save]=useState<Version[]>([]);
-  const [error,fail]=useState(false);
-  const [reason,change]=useState('');
-  const [refresh,reload]=useState(0);
-  const [raw,inspect]=useState('');
-  useEffect(()=>{
-    let live=true,timer:number;
-    async function load(){
-      try{
-        const [a,b]=await Promise.all([call<{items:Experiment[]}>('listExperiments'),call<{items:Version[]}>('listVersions')]);
-        if(!live)return;
-        set(a.items);save(b.items);fail(false);
-        if(a.items.some(e=>['queued','running'].includes(e.status)&&Date.now()-Date.parse(e.updatedAt)<300000))
-          timer=window.setTimeout(load,8000);
-      }catch{if(live)fail(true);}
+type Score = {
+  cases: number;
+  recall: number | null;
+  precision: number | null;
+  criticalRecall: number | null;
+  grounding: number | null;
+  ms: number;
+  tokens: number;
+  missed: number;
+};
+type Experiment = {
+  id: string;
+  status: string;
+  actor: string;
+  createdAt: string;
+  updatedAt: string;
+  baseline: Version;
+  candidate?: Version;
+  hypothesis?: string;
+  runs: number;
+  metrics: { split: string; baseline: Score; candidate: Score }[];
+  gateReasons: string[];
+};
+const pct = (x: number | null) =>
+  x === null ? "N/A" : (100 * x).toFixed(1) + "%";
+export function Experiments({
+  version,
+  act,
+  busy,
+  revision,
+}: {
+  version: Version;
+  act: (action: string, args: Record<string, unknown>) => Promise<void>;
+  busy: boolean;
+  revision: number;
+}) {
+  const [rows, set] = useState<Experiment[]>();
+  const [versions, save] = useState<Version[]>([]);
+  const [error, fail] = useState(false);
+  const [reason, change] = useState("");
+  const [refresh, reload] = useState(0);
+  const [raw, inspect] = useState("");
+  useEffect(() => {
+    let live = true,
+      timer: number;
+    async function load() {
+      try {
+        const [a, b] = await Promise.all([
+          call<{ items: Experiment[] }>("listExperiments"),
+          call<{ items: Version[] }>("listVersions"),
+        ]);
+        if (!live) return;
+        set(a.items);
+        save(b.items);
+        fail(false);
+        if (
+          a.items.some(
+            (e) =>
+              ["queued", "running"].includes(e.status) &&
+              Date.now() - Date.parse(e.updatedAt) < 300000,
+          )
+        )
+          timer = window.setTimeout(load, 8000);
+      } catch {
+        if (live) fail(true);
+      }
     }
     void load();
-    return ()=>{live=false;clearTimeout(timer);};
-  },[revision,refresh,version.id]);
-  return <>
-    <h2>Synthetic benchmarks</h2>
-    <p>Six development cases and four held-out cases. A small test set cannot establish real-world performance.</p>
-    <Button onClick={()=>reload(refresh+1)}>Refresh experiments</Button>
-    {error?<p role="alert">Experiment history unavailable.</p>:!rows?<p>Loading…</p>:!rows.length?<p>No experiments yet. Verify a correction to begin.</p>:rows.map(e=>{
-      const args={experimentId:e.id,expectedActiveVersionId:version.id};
-      const stale=e.baseline.id!==version.id;
-      return <article className="issue" key={e.id}>
-        <strong>{e.status} · {e.runs} of 20 possible runs</strong>
-        <p>{new Date(e.createdAt).toLocaleString()} · {e.actor}</p>
-        <p>{e.hypothesis}</p>
-        {e.candidate && <div className="scroll"><table><thead><tr><th>Version</th><th>Instructions</th><th>Retrieval</th><th>Finding limit</th></tr></thead>
-          <tbody>{[e.baseline,e.candidate].map(v=><tr key={v.id}><td>{v.id.slice(0,8)}</td><td>{v.config.instructions}</td><td>{v.config.retrievalStrategy}</td><td>{v.config.budget}</td></tr>)}</tbody></table></div>}
-        {e.metrics.map(m=><div key={m.split} className="scroll"><table>
-          <caption>{m.split} · {m.baseline.cases} cases</caption>
-          <thead><tr>{['Configuration','Recall','Precision','Critical recall','Grounding','Missed critical','Tokens','Time (ms)'].map(h=><th key={h}>{h}</th>)}</tr></thead>
-          <tbody>{(['baseline','candidate'] as const).map(side=>{
-            const s=m[side];return <tr key={side}><th>{side}</th><td>{pct(s.recall)}</td><td>{pct(s.precision)}</td><td>{pct(s.criticalRecall)}</td><td>{pct(s.grounding)}</td><td>{s.missed}</td><td>{s.tokens}</td><td>{s.ms}</td></tr>;
-          })}</tbody></table></div>)}
-        {e.gateReasons.map(r=><p key={r}>{r}</p>)}
-        {e.status==='eligible' && <>
-          {stale && <p>Baseline changed. Run a new experiment.</p>}
-          <Button appearance="primary" isDisabled={busy||stale} onClick={()=>act('approveCandidate',args)}>Approve and activate</Button>
-          <Button isDisabled={busy} onClick={()=>act('rejectCandidate',args)}>Reject candidate</Button>
-        </>}
-        <Button onClick={async()=>{try{inspect(JSON.stringify((await call<{rawRuns:unknown[]}>('getExperiment',{id:e.id})).rawRuns,null,2));}catch{fail(true);}}}>Inspect synthetic runs</Button>
-      </article>;
-    })}
-    {raw && <><Button onClick={()=>inspect('')}>Close raw results</Button><pre>{raw}</pre></>}
-    <h2>Approved versions</h2>
-    {versions.length>1 && <label>Reason for rollback<textarea maxLength={300} value={reason} onChange={e=>change(e.target.value)}/></label>}
-    {versions.map(v=><article className="issue" key={v.id}><strong>{v.id.slice(0,8)} · {v.parentId?'From '+v.parentId.slice(0,8):'Original'}</strong>
-      <p>{v.config.instructions}</p>{v.id===version.id?'Active':<Button isDisabled={busy||!reason.trim()} onClick={()=>act('rollback',{versionId:v.id,expectedActiveVersionId:version.id,reason})}>Restore this version</Button>}</article>)}
-  </>;
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [revision, refresh, version.id]);
+  return (
+    <>
+      <h2>Synthetic benchmarks</h2>
+      <p>
+        Six development cases and four held-out cases. A small test set cannot
+        establish real-world performance.
+      </p>
+      <Button onClick={() => reload(refresh + 1)}>Refresh experiments</Button>
+      {error ? (
+        <p role="alert">Experiment history unavailable.</p>
+      ) : !rows ? (
+        <p>Loading…</p>
+      ) : !rows.length ? (
+        <p>No experiments yet. Verify a correction to begin.</p>
+      ) : (
+        rows.map((e) => {
+          const args = {
+            experimentId: e.id,
+            expectedActiveVersionId: version.id,
+          };
+          const stale = e.baseline.id !== version.id;
+          return (
+            <article className="issue" key={e.id}>
+              <strong>
+                {e.status} · {e.runs} of 20 possible runs
+              </strong>
+              <p>
+                {new Date(e.createdAt).toLocaleString()} · {e.actor}
+              </p>
+              <p>{e.hypothesis}</p>
+              {e.candidate && (
+                <div className="scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Version</th>
+                        <th>Instructions</th>
+                        <th>Retrieval</th>
+                        <th>Finding limit</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[e.baseline, e.candidate].map((v) => (
+                        <tr key={v.id}>
+                          <td>{v.id.slice(0, 8)}</td>
+                          <td>{v.config.instructions}</td>
+                          <td>{v.config.retrievalStrategy}</td>
+                          <td>{v.config.budget}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {e.metrics.map((m) => (
+                <div key={m.split} className="scroll">
+                  <table>
+                    <caption>
+                      {m.split} · {m.baseline.cases} cases
+                    </caption>
+                    <thead>
+                      <tr>
+                        {[
+                          "Configuration",
+                          "Recall",
+                          "Precision",
+                          "Critical recall",
+                          "Grounding",
+                          "Missed critical",
+                          "Tokens",
+                          "Time (ms)",
+                        ].map((h) => (
+                          <th key={h}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(["baseline", "candidate"] as const).map((side) => {
+                        const s = m[side];
+                        return (
+                          <tr key={side}>
+                            <th>{side}</th>
+                            <td>{pct(s.recall)}</td>
+                            <td>{pct(s.precision)}</td>
+                            <td>{pct(s.criticalRecall)}</td>
+                            <td>{pct(s.grounding)}</td>
+                            <td>{s.missed}</td>
+                            <td>{s.tokens}</td>
+                            <td>{s.ms}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ))}
+              {e.gateReasons.map((r) => (
+                <p key={r}>{r}</p>
+              ))}
+              {e.status === "eligible" && (
+                <>
+                  {stale && <p>Baseline changed. Run a new experiment.</p>}
+                  <Button
+                    appearance="primary"
+                    isDisabled={busy || stale}
+                    onClick={() => act("approveCandidate", args)}
+                  >
+                    Approve and activate
+                  </Button>
+                  <Button
+                    isDisabled={busy}
+                    onClick={() => act("rejectCandidate", args)}
+                  >
+                    Reject candidate
+                  </Button>
+                </>
+              )}
+              <Button
+                onClick={async () => {
+                  try {
+                    inspect(
+                      JSON.stringify(
+                        (
+                          await call<{ rawRuns: unknown[] }>("getExperiment", {
+                            id: e.id,
+                          })
+                        ).rawRuns,
+                        null,
+                        2,
+                      ),
+                    );
+                  } catch {
+                    fail(true);
+                  }
+                }}
+              >
+                Inspect synthetic runs
+              </Button>
+            </article>
+          );
+        })
+      )}
+      {raw && (
+        <>
+          <Button onClick={() => inspect("")}>Close raw results</Button>
+          <pre>{raw}</pre>
+        </>
+      )}
+      <h2>Approved versions</h2>
+      {versions.length > 1 && (
+        <label>
+          Reason for rollback
+          <textarea
+            maxLength={300}
+            value={reason}
+            onChange={(e) => change(e.target.value)}
+          />
+        </label>
+      )}
+      {versions.map((v) => (
+        <article className="issue" key={v.id}>
+          <strong>
+            {v.id.slice(0, 8)} ·{" "}
+            {v.parentId ? "From " + v.parentId.slice(0, 8) : "Original"}
+          </strong>
+          <p>{v.config.instructions}</p>
+          {v.id === version.id ? (
+            "Active"
+          ) : (
+            <Button
+              isDisabled={busy || !reason.trim()}
+              onClick={() =>
+                act("rollback", {
+                  versionId: v.id,
+                  expectedActiveVersionId: version.id,
+                  reason,
+                })
+              }
+            >
+              Restore this version
+            </Button>
+          )}
+        </article>
+      ))}
+    </>
+  );
 }

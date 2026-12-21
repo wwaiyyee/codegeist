@@ -28,3 +28,10 @@ Backend typecheck, 15 tests, Forge lint and development deploy passed with uncha
 
 ## Phase 6 · development 3.5.0
 npm run typecheck, npm test (17 passing), npm run build, forge lint and forge deploy -e development --non-interactive passed. Added comparison, approval, rejection and rollback. A project lock serializes writes and a KVS transaction updates pointer, experiment, immutable version and audit event. Both gates are recalculated. Fixture tests verify stale and unauthorized requests. No production release, live approval or performance claim.
+
+## Phase 7 · development 3.6.0
+
+- Installed in a private team-managed Jira software project, Genesis Demo. Created Synthetic Demo 1.0 with two synthetic tasks. The preview returned exactly those tasks. Confirmed once and ran the four-stage assessment in 3.5.0. The report showed REVIEW_REQUIRED, 0/2 complete, 2/2 cited, unfinished work, unresolved uncertainty and high-impact findings. The site uses Critical rather than Blocker, so the explicit Blocker gate did not trigger.
+- Observed stage time and usage in Jira. Investigation 1332 ms / 494 tokens, red team 1219 ms / 534 tokens, scenario 1407 ms / 680 tokens, decision 1191 ms / 677 tokens. Total reported tokens 2385. Durations exclude queue wait. No inference cost inferred from usage.
+- 3.6.0 groups related observations, supports certainty corrections and displays elapsed time. npm run typecheck, npm test (20 passing), npm run build, git diff --check, forge lint and development deployment passed. Mocked integration tests cover duplicate delivery, early rejection, rollback and replay.
+- Reopened persisted report in History after deployment. With human authorization, corrected the uncertain recovery requirement, verified the review audit entry and launched one synthetic experiment. No promotion authorized.

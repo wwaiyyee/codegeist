@@ -22,3 +22,18 @@ With developer access to this app, run `forge deploy --environment development` 
 ## Checks and inference
 
 Run `npm run typecheck`, `npm test`, and `npm run build`. The backend reads Jira project versions as the current user. The admin connection check sends only a fixed synthetic question to Google and caches the verified response in Forge KVS. Configure with `forge variables set --encrypt --environment development GEMINI_API_KEY` and redeploy. Never commit the value.
+
+## Architecture and boundaries
+
+- Jira project page → Forge resolvers → Jira REST as the current user. The release preview covers up to 12 visible issues, 360 characters per excerpt and four link keys per issue. It does not retrieve external dependency bodies. An empty or truncated snapshot cannot be treated as complete evidence.
+- Select a version and inspect the preview. Confirmation applies to one assessment. A changed snapshot requires another review. Google receives the displayed evidence, optional question and outputs from earlier stages. Do not submit sensitive data. Review [Google's terms](https://ai.google.dev/gemini-api/terms) before using a free tier.
+- A typed state machine runs Investigation, Red team, Scenario and Decision as separate Forge Async Events. The project registry pins one version per job. Forge KVS holds snapshots, reports, feedback, configuration versions, benchmark results and audit entries. Reports are limited to the requester and rechecked against visible Jira issues. Project administrators can review submitted corrections if they retain evidence access.
+- The example policy requires HOLD for an open Jira priority named Blocker. Other unfinished work, missing evidence, uncertainty and high-impact findings require review. ELIGIBLE is advisory. Genesis never releases a Jira version.
+- History shows recent personal assessments. Evolution lab shows admin review, benchmark metrics, raw synthetic runs, audit and version controls. Only the observed and verified risk categories and certainty indicators are used for mutation alongside the baseline. The model never receives correction text or benchmark labels.
+- Synthetic dataset v1 has six development and four held-out cases. A distinct cited risk category counts once per case. Missing denominators are N/A and block promotion. Development recall must gain at least 10 percentage points. Precision and grounding cannot regress, no critical misses or invalid citations are allowed, and candidate tokens must be at most 120% of baseline. Held-out recall cannot regress. A rejected experiment keeps its results. Approval and rollback require project administration rights.
+
+## Operational limits
+
+The model endpoint is gemini-2.5-flash. [Google documents its redirect](https://ai.google.dev/gemini-api/docs/deprecations). Production calls should be reviewed against current pricing and data terms. Each installation allows 90 assessment and benchmark attempts, including retries, with 24,000 input bytes before schema overhead and 4,096 output tokens per request. One worker runs at a time. The small connection check is separate. This is an application guard, not a billing-account spending cap. Do not distribute this development installation or assume quotas carry across sites.
+
+The project is a development MVP. Historical reports may become unavailable when issue visibility or release membership changes. Stored data has no automatic retention policy yet. Review lifecycle, privacy, sharing and cost controls before production. See [development evidence](PROGRESS.md).
