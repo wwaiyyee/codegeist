@@ -1,3 +1,4 @@
+import {access} from "../governance/access";
 import Resolver from '@forge/resolver';
 import {kvs} from '@forge/kvs';
 import {z} from 'zod';
@@ -33,14 +34,14 @@ export function assessments(r:Resolver){
     return {id};
   });
   r.define('getAssessment',async({context,payload})=>{
-    const {accountId,extension:{project:{id:p}}}=identity.parse(context);
+    const {actor:accountId,p}=await access(context);
     const {id}=z.strictObject({id:uuid}).parse(payload);
     const a=await authorized(p,id);
     if(a.actor!==accountId)throw Error('Private report');
     return a;
   });
   r.define('listAssessments',async({context})=>{
-    const {accountId,extension:{project:{id:p}}}=identity.parse(context);
+    const {actor:accountId,p}=await access(context);
     const rows=await recent<{id:string;actor:string}>(key(p,'assessments'));
     return {items:rows.filter(row=>row.actor===accountId)};
   });

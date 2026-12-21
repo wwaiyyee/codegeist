@@ -45,6 +45,7 @@ export function Report({id}:{id:string}){
       <td>{f.evidenceIds.map(k=><Button key={k} onClick={()=>router.open('/browse/'+k)}>{k}</Button>)}</td><td>{f.recommendedAction}</td></tr>)}</tbody></table></div>}
     {a.stages.map(s=><details key={s.role}><summary>{s.role}{s.role==='Scenario'?' · hypotheses':''} · {s.ms} ms · {s.tokens??'Unknown'} tokens</summary>
       <p>{s.output.summary}</p>{s.output.unknowns.map(u=><p key={u}>Uncertainty · {u}</p>)}</details>)}
+    {a.status==="complete" && a.findings.length>0 && <Correction a={a}/>}
   </article>;
 }
 
@@ -57,4 +58,24 @@ export function History(){
     {error?'History unavailable.':!rows?'Loading…':!rows.length?'No recent assessments for your account.':rows.map(row=>
       <p key={row.id}><Button onClick={()=>open(row.id)}>{new Date(row.createdAt).toLocaleString()} · Agent {row.versionId.slice(0,8)}</Button></p>)}
     {id && <Report key={id} id={id}/>}</section>;
+}
+
+function Correction({a}:{a:ReportData}){
+  const [message,say]=useState('');
+  return <details><summary>Provide correction</summary><form onSubmit={async e=>{
+    e.preventDefault();
+    const form=e.currentTarget;
+    const data=new FormData(form);
+    say('Saving…');
+    try{
+      await call('submitFeedback',{assessmentId:a.id,findingId:data.get('finding'),expected:data.get('expected'),correction:data.get('correction'),evidenceIds:[data.get('evidence')]});
+      form.reset();say('Saved for project administrator review.');
+    }catch{say('Correction could not be saved. Check access and fields.');}
+  }}>
+    <label>Finding<select name="finding" required>{a.findings.map(f=><option key={f.id} value={f.id}>{f.claim}</option>)}</select></label>
+    <label>Corrected fact<textarea name="correction" maxLength={300} required/></label>
+    <label>Evidence<select name="evidence">{a.data.issues.map(i=><option key={i.id}>{i.id}</option>)}</select></label>
+    <label>Correct risk category<select name="expected">{['none','rollback','dependency','blocker','testing','context','other'].map(t=><option key={t}>{t}</option>)}</select></label>
+    <Button type="submit" isDisabled={message==='Saving…'}>Submit for review</Button><p role="status">{message}</p>
+  </form></details>;
 }

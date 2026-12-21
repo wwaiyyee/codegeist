@@ -60,4 +60,6 @@ resolver.define('previewRelease',async ({context,payload})=>{
 import {assessments} from "./orchestration/assessments";
 assessments(resolver);
 export {worker} from "./orchestration/jobs";
+import {feedback} from "./governance/feedback";
+feedback(resolver);
 export const handler = resolver.getDefinitions();

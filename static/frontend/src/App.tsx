@@ -1,3 +1,5 @@
+import {Lab,Version} from './Lab';
+import {call} from './Preview';
 import {History} from './Report';
 import {Preview} from './Preview';
 import { useEffect, useState } from 'react';
@@ -9,6 +11,9 @@ type Page = {items: Release[]; truncated: boolean} | {error: string};
 type Check = {model: string; tokens: number | null} | {error: string};
 
 export default function App() {
+  const [registry,save]=useState<{version:Version;reviewer:boolean}>();
+  const update=()=>{void call<{version:Version;reviewer:boolean}>('getActiveVersion').then(save).catch(()=>save(undefined));};
+  useEffect(update,[]);
   const [tab,select]=useState("Release intelligence");
   const [page, setPage] = useState<Page>();
   const [id, choose] = useState('');
@@ -33,9 +38,9 @@ export default function App() {
   }
   const selected = page && 'items' in page && page.items.find(item => item.id === id);
   return <main>
-    <header><h1>Genesis</h1><Button onClick={refresh} isDisabled={!page}>Refresh releases</Button></header>
-    <nav aria-label="Genesis views">{['Release intelligence','History'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>select(t)}>{t}</button>)}</nav>
-    {tab==='History'?<History/>:<>
+    <header><h1>Genesis</h1><small>Active agent · {registry?.version.id.slice(0,8) || "Unavailable"}</small><Button onClick={refresh} isDisabled={!page}>Refresh releases</Button></header>
+    <nav aria-label="Genesis views">{['Release intelligence','Evolution lab','History'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>select(t)}>{t}</button>)}</nav>
+    {tab==='Evolution lab'?(registry?<Lab {...registry} update={update}/>:<Button onClick={update}>Retry registry</Button>):tab==='History'?<History/>:<>
     <section aria-live="polite">
       {!page ? <p>Loading Jira releases…</p> : 'error' in page ? <p role="alert">{page.error}</p> : <>
         {page.truncated && <p>Only part of the release list is available. Archived versions are hidden.</p>}

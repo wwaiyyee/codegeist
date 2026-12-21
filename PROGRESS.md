@@ -19,3 +19,6 @@ npm run typecheck, npm test (9 passing), npm run build, forge lint and forge dep
 
 ## Phase 3 · development 3.2.0
 Typecheck, 11 tests, build, Forge lint and development deploy passed. Queue stages use a typed state machine so each Forge event persists exactly one stage before handing off. LangGraph is not used. The preview fingerprint excludes timestamps, includes release and visible issue contents, and is rechecked at confirmation. No live release sent. Report and history verification pending a populated release.
+
+## Phase 4 · development 3.3.0
+Typecheck, 11 tests, build, Forge lint and development deploy passed. Project-admin feedback review is serialized and recorded atomically with audit events. Registry is seeded lazily per project. Deployed feedback verification pending a report. Next verify deterministic metrics with frozen synthetic inputs before mutation.
