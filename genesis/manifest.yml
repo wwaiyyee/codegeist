@@ -1,0 +1,21 @@
+modules:
+  jira:projectPage:
+    - key: genesis-hello-world-project-page
+      resource: main
+      resolver:
+        function: resolver
+      title: genesis
+  function:
+    - key: resolver
+      handler: index.handler
+resources:
+  - key: main
+    path: static/hello-world/build
+app:
+  runtime:
+    name: nodejs26.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/084f389c-8bce-4180-bdde-cf127e2c6d25
+permissions:
+  scopes: []
