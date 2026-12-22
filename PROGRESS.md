@@ -107,3 +107,7 @@ The attempt counter advanced from 17 to 44, matching three proposals plus 24 sco
 - Added a session-only Evolution lab exercise with independent rule examples, development misses, ranking, verification, manual selection and rollback. It has no Forge writes or inference. This does not qualify a live prompt.
 - In GD Chrome, selected Unfinished tests then Missing recovery (development recall 33.3% → 66.7% → 83.3%), rolled back twice, then reselected Unfinished tests. Active b7589689 and 44/90 attempts unchanged. Chrome reload again lost the Jira page controls before Forge could be inspected. A fresh tab loaded successfully. Cause unresolved.
 - Typecheck, 35 backend and 10 frontend tests, build and Forge lint passed. Deployment succeeded with optional supports-color warning. Added mocked Jira permission isolation checks. Live second-user checks, real generation and held-out qualification, live promotion, production and distribution remain outstanding.
+
+## 2026-12-23 · README
+
+Reorganized the README around the Jira workflow and separated measured Gemini results from the local rehearsal. Checked local links, heading anchors, 18 resolver names and four benchmark rows. Documentation only. Live verification and release tasks remain open as listed above.
