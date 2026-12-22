@@ -94,3 +94,10 @@ The attempt counter advanced from 17 to 44, matching three proposals plus 24 sco
 - Added 60-day expiry anchored at creation for new assessment evidence, corrections and their indexes. Reads reject expired reports and corrections even before physical deletion. Legacy physical deletion, audit and version retention need separate review. New probe attempts and retries now share the installation ledger. GENESIS_ATTEMPT_LIMIT permits a lower ceiling or disabling new inference.
 - Type checking, 34 backend and 9 frontend tests, build and Forge lint passed. Forge deployed 3.13.0 in development and confirmed one up-to-date development installation. Production lint passed. Third-party source map and optional supports-color warnings remain.
 - Added a GD-only manual helper and RELEASE-WALKTHROUGH.md. The helper passed TypeScript and a simulated run covering temporary assignment, digest change, restoration and cleanup. Browser host unavailable and Jira REST credentials absent. No live GD mutation, Gemini calls, account changes, production installation, sharing or submission occurred. Use the walkthrough for the outstanding live checks.
+
+## 2026-12-22 · GD development validation
+
+- User screenshots showed temporary membership changing from empty to GD-1 and back to empty, with both original issues preserved. User confirmed temporary version deletion.
+- Opened the saved REVIEW_REQUIRED report in Chrome and followed both citations to the matching Jira issues. Checked candidate selection, Compare, Stats, raw results access, development memory and verified correction history.
+- All four candidates failed development. Batch 916739aa tied baseline recall at 80% across three candidates. Held-out checks were skipped. Only b7589689 remained approved and active. Attempts stayed at 44/90.
+- The original Chrome tab appeared blank after reload. Opening the same project in a fresh tab restored the tree, memory counts and report. Investigate if reproducible. Live improved generation, held-out qualification, activation, rollback and cross-user access remain unverified. No new inference or production changes.
