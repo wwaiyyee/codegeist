@@ -1,3 +1,4 @@
+import { Rehearsal } from "./Rehearsal";
 import { Experiments } from "./Experiments";
 import { useState, useEffect } from "react";
 import Button from "@atlaskit/button/default/button";
@@ -94,6 +95,7 @@ export function Lab({
         </p>
       ) : (
         <>
+          <Rehearsal />
           <Experiments
             version={version}
             revision={revision}

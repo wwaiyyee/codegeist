@@ -101,3 +101,9 @@ The attempt counter advanced from 17 to 44, matching three proposals plus 24 sco
 - Opened the saved REVIEW_REQUIRED report in Chrome and followed both citations to the matching Jira issues. Checked candidate selection, Compare, Stats, raw results access, development memory and verified correction history.
 - All four candidates failed development. Batch 916739aa tied baseline recall at 80% across three candidates. Held-out checks were skipped. Only b7589689 remained approved and active. Attempts stayed at 44/90.
 - The original Chrome tab appeared blank after reload. Opening the same project in a fresh tab restored the tree, memory counts and report. Investigate if reproducible. Live improved generation, held-out qualification, activation, rollback and cross-user access remain unverified. No new inference or production changes.
+
+## Development 3.14.0 · isolated rehearsal
+
+- Added a session-only Evolution lab exercise with independent rule examples, development misses, ranking, verification, manual selection and rollback. It has no Forge writes or inference. This does not qualify a live prompt.
+- In GD Chrome, selected Unfinished tests then Missing recovery (development recall 33.3% → 66.7% → 83.3%), rolled back twice, then reselected Unfinished tests. Active b7589689 and 44/90 attempts unchanged. Chrome reload again lost the Jira page controls before Forge could be inspected. A fresh tab loaded successfully. Cause unresolved.
+- Typecheck, 35 backend and 10 frontend tests, build and Forge lint passed. Deployment succeeded with optional supports-color warning. Added mocked Jira permission isolation checks. Live second-user checks, real generation and held-out qualification, live promotion, production and distribution remain outstanding.
