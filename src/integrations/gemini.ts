@@ -5,12 +5,13 @@ const output = z.strictObject({ total: z.literal(12) });
 export const model = "gemini-2.5-flash";
 
 // Fixed synthetic input only. Never append user or issue text to the probe.
-export async function probe(apiKey: string) {
+export async function probe(apiKey: string, reserve: () => Promise<void>) {
   const client = new GoogleGenAI({
     apiKey,
     httpOptions: { timeout: 5500, retryOptions: { attempts: 1 } },
   });
   for (let attempt = 0; ; attempt++) {
+    await reserve();
     try {
       const response = await client.models.generateContent({
         model,

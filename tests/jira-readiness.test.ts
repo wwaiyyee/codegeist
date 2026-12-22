@@ -82,7 +82,11 @@ test("Jira version membership changes invalidate consent and removed issues bloc
     methods.startAssessment({ context, payload }),
   ).resolves.toMatchObject({ error: expect.stringMatching(/Refresh/) });
   expect(enqueue).not.toHaveBeenCalled();
-  get.mockResolvedValueOnce({ data: first, releaseId: "89" });
+  get.mockResolvedValueOnce({
+    data: first,
+    releaseId: "89",
+    createdAt: new Date().toISOString(),
+  });
   snapshot(11);
   await expect(authorized("147", "a")).rejects.toThrow(
     "Evidence access changed",

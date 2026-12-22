@@ -61,11 +61,16 @@ export async function active(p: string) {
     return seed;
   });
 }
-export const attemptLimit = 90;
+export function parseLimit(value: string | undefined) {
+  if (value === undefined) return 90;
+  return /^([0-9]|[1-8][0-9]|90)$/.test(value) ? Number(value) : 0;
+}
+export const attemptLimit = parseLimit(process.env.GENESIS_ATTEMPT_LIMIT);
 export async function reserve() {
   await locked("genesis:budget-lock", async () => {
     const count = (await kvs.get<number>("genesis:attempts")) ?? 0;
-    if (count >= attemptLimit) throw Error("Development test limit reached");
+    if (count >= attemptLimit)
+      throw Error("Installation attempt limit reached");
     await kvs.set("genesis:attempts", count + 1);
   });
 }

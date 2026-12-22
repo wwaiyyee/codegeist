@@ -1,3 +1,4 @@
+import { expiry, retained } from "../storage/retention";
 import { access } from "../governance/access";
 import Resolver from "@forge/resolver";
 import { kvs } from "@forge/kvs";
@@ -12,6 +13,7 @@ import { enqueue } from "./jobs";
 
 export async function authorized(project: string, id: string) {
   const a = await read<Assessment>(key(project, "assessment", id));
+  if (!retained(a.createdAt)) throw Error("Assessment expired");
   const current = await contextFor(project, a.releaseId);
   if (
     a.data.issues.some(
@@ -63,23 +65,32 @@ export function assessments(r: Resolver) {
     });
     await kvs
       .transact()
-      .set(k, a)
-      .set(historyKey(p, "assessments", id), {
-        id,
-        actor,
-        createdAt: a.createdAt,
-        releaseId,
-        versionId: version.id,
-      })
+      .set(k, a, undefined, expiry(a.createdAt))
+      .set(
+        historyKey(p, "assessments", id),
+        {
+          id,
+          actor,
+          createdAt: a.createdAt,
+          releaseId,
+          versionId: version.id,
+        },
+        undefined,
+        expiry(a.createdAt),
+      )
       .execute();
     try {
       await enqueue({ id, project: p, type: "assessment", step: 0 });
     } catch {
-      await kvs.set(k, {
-        ...a,
-        status: "failed",
-        reason: "Queue unavailable. Reassess when available.",
-      });
+      await kvs.set(
+        k,
+        {
+          ...a,
+          status: "failed",
+          reason: "Queue unavailable. Reassess when available.",
+        },
+        expiry(a.createdAt),
+      );
     }
     return { id };
   });
@@ -92,16 +103,24 @@ export function assessments(r: Resolver) {
   });
   r.define("listAssessments", async ({ context }) => {
     const { actor: accountId, p } = await access(context);
-    const rows = await recent<{ id: string; actor: string }>(
+    const rows = await recent<{ id: string; actor: string; createdAt: string }>(
       key(p, "assessments"),
     );
-    const own = rows.filter((row) => row.actor === accountId);
+    const own = rows.filter(
+      (row) => row.actor === accountId && retained(row.createdAt),
+    );
     const items = await Promise.all(
       own.map(async (row) => {
-        const report = await read<Assessment>(key(p, "assessment", row.id));
+        const report = await kvs.get<Assessment>(key(p, "assessment", row.id));
+        if (
+          !report ||
+          report.actor !== accountId ||
+          !retained(report.createdAt)
+        )
+          return null;
         return { ...row, status: report.status, updatedAt: report.updatedAt };
       }),
     );
-    return { items };
+    return { items: items.filter(Boolean) };
   });
 }

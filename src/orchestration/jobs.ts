@@ -1,3 +1,4 @@
+import { expiry, retained } from "../storage/retention";
 import { advance } from "../evolution/engine";
 import { Queue, AsyncEvent } from "@forge/events";
 import { kvs } from "@forge/kvs";
@@ -27,9 +28,14 @@ export async function worker(event: AsyncEvent) {
       enqueue({ ...task, step: step + 1 }),
     );
   const a = await read<Assessment>(k);
-  if (a.stages.length !== step || !["queued", "running"].includes(a.status))
+  if (
+    !retained(a.createdAt) ||
+    a.stages.length !== step ||
+    !["queued", "running"].includes(a.status)
+  )
     return;
-  const save = () => kvs.set(k, { ...a, updatedAt: now() });
+  const save = () =>
+    kvs.set(k, { ...a, updatedAt: now() }, expiry(a.createdAt));
   try {
     a.status = "running";
     await save();

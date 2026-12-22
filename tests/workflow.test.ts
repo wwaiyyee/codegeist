@@ -92,6 +92,7 @@ test("duplicate queue events do not re-run completed stages", async () => {
   const version = await active("1");
   db.set(k, {
     status: "queued",
+    createdAt: new Date().toISOString(),
     stages: [],
     findings: [],
     version,
@@ -254,4 +255,25 @@ test("three siblings share controls, verify separately and branch from the human
     },
   });
   expect(await active("1")).toEqual(first);
+});
+
+import { parseLimit, reserve } from "../src/storage/store";
+import { expiry, retained, retentionDays } from "../src/storage/retention";
+test("budget rejects invalid overrides and blocks attempts beyond the limit", async () => {
+  expect(["0", "1", "91", "-1", "bad", "90"].map(parseLimit)).toEqual([
+    0, 1, 0, 0, 0, 90,
+  ]);
+  db.set("genesis:attempts", 89);
+  await reserve();
+  await expect(reserve()).rejects.toThrow("limit reached");
+  expect(db.get("genesis:attempts")).toBe(90);
+  db.delete("genesis:attempts");
+});
+test("rewrites never renew retention and expired reports are hidden during physical deletion", () => {
+  const age = retentionDays * 86400000;
+  const old = new Date(Date.now() - age - 500).toISOString();
+  expect(retained(old)).toBe(false);
+  expect(() => expiry(old)).toThrow("expired");
+  const recent = new Date(Date.now() - age + 3600000).toISOString();
+  expect(expiry(recent).ttl.value).toBeLessThanOrEqual(3600);
 });

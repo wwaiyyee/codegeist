@@ -41,10 +41,24 @@ test("does not return partial data on access failure", async () => {
 });
 test("rejects incorrect structured output", async () => {
   generate.mockResolvedValueOnce({ text: '{"total":99}' });
-  await expect(probe("test")).rejects.toThrow("Inference unavailable");
+  await expect(probe("test", async () => {})).rejects.toThrow(
+    "Inference unavailable",
+  );
 });
 test("limits transient failures to two retries", async () => {
   generate.mockReset().mockRejectedValue({ status: 429 });
-  await expect(probe("test")).rejects.toThrow("Inference unavailable");
+  await expect(probe("test", async () => {})).rejects.toThrow(
+    "Inference unavailable",
+  );
   expect(generate).toHaveBeenCalledTimes(3);
+});
+
+test("no inference probe is sent if budget reservation fails", async () => {
+  generate.mockReset();
+  await expect(
+    probe("test", async () => {
+      throw Error("budget");
+    }),
+  ).rejects.toThrow("budget");
+  expect(generate).not.toHaveBeenCalled();
 });

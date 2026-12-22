@@ -1,3 +1,4 @@
+import { expiry, retained } from "../storage/retention";
 import Resolver from "@forge/resolver";
 import { kvs } from "@forge/kvs";
 import { z } from "zod";
@@ -59,6 +60,7 @@ export const audit = (
 };
 export async function checked(p: string, id: string) {
   const f = await read<Feedback>(key(p, "feedback", id));
+  if (!retained(f.createdAt)) throw Error("Correction expired");
   const a = await authorized(p, f.assessmentId);
   return { f, claim: a.findings.find((row) => row.id === f.findingId)?.claim };
 }
@@ -93,8 +95,13 @@ export function feedback(r: Resolver) {
     const event = audit(p, actor, "Submitted correction", id);
     await kvs
       .transact()
-      .set(key(p, "feedback", id), f)
-      .set(historyKey(p, "corrections", id), { id })
+      .set(key(p, "feedback", id), f, undefined, expiry(f.createdAt))
+      .set(
+        historyKey(p, "corrections", id),
+        { id },
+        undefined,
+        expiry(f.createdAt),
+      )
       .set(event.k, event.value)
       .execute();
     return { id };
@@ -125,11 +132,16 @@ export function feedback(r: Resolver) {
       const event = audit(p, actor, "Correction " + decision, id);
       await kvs
         .transact()
-        .set(key(p, "feedback", id), {
-          ...f,
-          reviewer: actor,
-          reviewStatus: decision,
-        })
+        .set(
+          key(p, "feedback", id),
+          {
+            ...f,
+            reviewer: actor,
+            reviewStatus: decision,
+          },
+          undefined,
+          expiry(f.createdAt),
+        )
         .set(event.k, event.value)
         .execute();
       return { id };

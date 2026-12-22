@@ -1,3 +1,4 @@
+import { reserve } from "./storage/store";
 import Resolver from "@forge/resolver";
 import api, { route } from "@forge/api";
 import { kvs } from "@forge/kvs";
@@ -44,7 +45,9 @@ resolver.define("checkInference", async ({ context }) => {
     return { error: "Only a project administrator can test the connection." };
   const key = process.env.GEMINI_API_KEY;
   if (!key)
-    return { error: "Set GEMINI_API_KEY in Forge development and redeploy." };
+    return {
+      error: "Set GEMINI_API_KEY in this Forge environment and redeploy.",
+    };
   const slot = "genesis:synthetic-check:1";
   const previous = await kvs.get(slot);
   if (previous) return previous;
@@ -58,7 +61,7 @@ resolver.define("checkInference", async ({ context }) => {
     return { error: "Unable to reserve a test. Try again later." };
   }
   try {
-    const result = await probe(key);
+    const result = await probe(key, reserve);
     await kvs.set(slot, result);
     return result;
   } catch {

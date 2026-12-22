@@ -7,8 +7,10 @@
 - Review the exact Git commit and the registered Forge app in manifest.yml. The backend runs on Node 26 arm64. The Jira project page, consumer and resolver retain their existing identifiers.
 - Permissions are read:jira-work and storage:app. The app reads Jira as the user. No Jira mutation scope is requested. Administrators can change the app's active project configuration. Custom UI permits inline styles.
 - The only declared external fetch destination is generativelanguage.googleapis.com. Review Google processing terms and data retention. This app is ineligible for Runs on Atlassian. Restrict testing to non-confidential synthetic issues. Release evidence, questions and earlier stage outputs go to Gemini after confirmation. Prompt evaluation uses reviewed categories, certainty, prompt configurations and synthetic cases.
-- Forge KVS retains assessments, corrections, benchmark runs, cached controls, versions and audit records. Define deletion and retention procedures before wider use. Review who can see audit account IDs.
-- Use a dedicated production project and restricted Gemini API key with provider-side cost controls. Never reuse the development test budget. The 90-attempt guard is per installation, excludes the connectivity probe and does not enforce aggregate billing across sites. Production release is blocked until spending and data handling are approved.
+- Forge KVS retains assessments, corrections, benchmark runs, cached controls, versions and audit records. New assessment and correction records and their indexes have a 60-day TTL anchored at creation. Expired assessments and corrections are hidden on read. [Forge physical deletion can lag by 48 hours](https://developer.atlassian.com/platform/forge/storage-reference/kvs-api/). Approve the retention window and plan legacy deletion separately. Audit, synthetic experiment and version data have no scheduled deletion. Review who can see audit account IDs.
+- Use a dedicated production project and restricted Gemini API key with provider-side cost controls. Never reuse the development test budget. The 90-attempt guard is per installation, covers new connectivity probes and does not enforce aggregate billing across sites. Production release is blocked until spending and data handling are approved.
+
+See [the release walkthrough](RELEASE-WALKTHROUGH.md) for the detailed acceptance and demo sequence.
 
 ## Review sequence
 

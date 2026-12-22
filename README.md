@@ -1,5 +1,7 @@
 # Genesis
 
+[Release walkthrough, live Jira test and demo sequence](RELEASE-WALKTHROUGH.md)
+
 A Jira project page for release assessment. The current milestone and verification evidence are in [PROGRESS.md](PROGRESS.md). Follow [the master plan](implementation-solo.md) for scope and acceptance tests.
 
 ## Local setup
@@ -34,9 +36,9 @@ Run `npm run typecheck`, `npm test`, and `npm run build`. The backend reads Jira
 
 ## Operational limits
 
-The model endpoint is gemini-2.5-flash. [Google documents its redirect](https://ai.google.dev/gemini-api/docs/deprecations). Production calls should be reviewed against current pricing and data terms. Each installation allows 90 assessment and benchmark attempts, including retries, with 24,000 input bytes before schema overhead and 4,096 output tokens per request. One worker runs at a time. The small connection check is separate. This is an application guard, not a billing-account spending cap. Do not distribute this development installation or assume quotas carry across sites.
+The model endpoint is gemini-2.5-flash. [Google documents its redirect](https://ai.google.dev/gemini-api/docs/deprecations). Production calls should be reviewed against current pricing and data terms. Each installation defaults to 90 shared model attempts, including retries and new connection checks, with 24,000 input bytes before schema overhead and 4,096 output tokens per request. One worker runs at a time. Set GENESIS_ATTEMPT_LIMIT to an integer from 0 to 90 and redeploy to lower the ceiling. An invalid override blocks new calls. Existing counts are preserved. This is an application guard, not a billing-account spending cap. Do not distribute this development installation or assume quotas carry across sites.
 
-The project is a development MVP. Historical reports may become unavailable when issue visibility or release membership changes. Stored data has no automatic retention policy yet. Review lifecycle, privacy, sharing and cost controls before production. See [development evidence](PROGRESS.md).
+The project is a development MVP. Historical reports may become unavailable when issue visibility or release membership changes. New assessments, corrections and their history entries expire 60 days from creation. The app hides expired reports and corrections, including legacy records. Physical expiry for pre-existing data requires a separate migration. Audit, version and experiment records remain until separately removed. Review lifecycle, privacy, sharing and cost controls before production. See [development evidence](PROGRESS.md).
 
 ### Inspect prompt selection
 
@@ -50,7 +52,7 @@ From a verified correction, choose **Generate 3 candidates**. The active investi
 
 Open **Compare** and select the batch or switch between development and held-out results. Select a prompt to inspect its rules and configuration. An administrator may approve any eligible child while its parent remains active. The next authorized experiment uses the newly active configuration. To restore an approved version, enter a reason in Approved versions and roll back. Neither activation nor rollback starts inference.
 
-A three-candidate batch uses up to 43 calls before retries (3 proposals and 10 cases for each of 4 configurations). The installation attempt counter includes retries and excludes the one-time connectivity probe. Check provider pricing and remaining allowance before starting.
+A three-candidate batch uses up to 43 calls before retries (3 proposals and 10 cases for each of 4 configurations). The installation attempt counter includes retries and includes new connectivity probes as of development 3.13.0. Check provider pricing and remaining allowance before starting.
 
 ### Development memory
 
