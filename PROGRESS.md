@@ -111,3 +111,7 @@ The attempt counter advanced from 17 to 44, matching three proposals plus 24 sco
 ## 2026-12-23 · README
 
 Reorganized the README around the Jira workflow and separated measured Gemini results from the local rehearsal. Checked local links, heading anchors, 18 resolver names and four benchmark rows. Documentation only. Live verification and release tasks remain open as listed above.
+
+## 2026-12-24 · README introduction
+
+Added a release example and prompt selection diagram. Distinguished measured results from rehearsal and aligned the runtime table with manifest.yml. Verified 24 local links and anchors with Python and ran git diff --check. GitHub diagram rendering remains unchecked. No deployment or credential changes.

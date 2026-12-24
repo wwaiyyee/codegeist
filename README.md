@@ -1,8 +1,31 @@
-# Genesis — Release Intelligence for Jira
+# Genesis — AI Release Intelligence for Jira
 
-Genesis helps teams decide whether a Jira release is ready to ship. It connects risks to work items, explains what evidence is missing, and lets project administrators test changes to the AI reviewer before adopting them.
+**Can checkout recover if the migration fails?** A Jira dashboard can show zero blockers and still leave that question unanswered.
 
-**Development MVP** · [Demo walkthrough](RELEASE-WALKTHROUGH.md) · [Developer setup](#developer-setup) · [Verification record](PROGRESS.md) · [Production review](PRODUCTION-REVIEW.md)
+Genesis is an Atlassian Forge app that reviews a release, links each finding to Jira work items and highlights what still needs verification. When a reviewer spots a mistake, the team can test a revised prompt against the current one before deciding whether to adopt it.
+
+[Walk through the demo](RELEASE-WALKTHROUGH.md) · [Explore Evolution Lab](#8-evolution-lab) · [See benchmark results](#measured-gemini-results) · [Set up locally](#developer-setup)
+
+### How a correction can improve the next review
+
+```mermaid
+flowchart TD
+    A[Jira release] --> B[Review findings and evidence]
+    B --> C[Admin verifies a correction]
+    C --> D[Compare candidates with the active prompt]
+    D --> E{Development checks pass?}
+    E -->|No| F[Record development misses and rejection reasons]
+    F -.->|Future proposals| D
+    E -->|Yes| G{Held-out checks pass?}
+    G -->|No| H[Keep the active prompt]
+    G -->|Yes| I{Admin approves?}
+    I -->|No| H
+    I -->|Yes| J[Use the new parent for future reviews]
+```
+
+**What happened in the demo?** All three Gemini candidates matched the parent’s 80% recall. None earned promotion. The [interactive rehearsal](#try-promotion-and-rollback-without-model-calls) lets administrators practice approval and rollback with separate rule-based examples.
+
+**Development MVP** · [Verification record](PROGRESS.md) · [Production review](PRODUCTION-REVIEW.md)
 
 ## Table of Contents
 
@@ -20,9 +43,15 @@ Genesis helps teams decide whether a Jira release is ready to ship. It connects 
 
 ## 1. Problem Statement
 
-A Jira release can show **zero open blockers** while checkout still fails after a migration. In the Genesis demo, GD-1 has Critical priority and explicitly requires a verified recovery path. GD-2 says mobile regression tests are waiting for a build. Counting issues with Blocker priority misses both risks.
+A release owner needs to answer three questions that a status count alone cannot resolve.
 
-A release reviewer needs to know which claims the tickets support, what remains uncertain, and whether a change to the review process will catch more risks without raising more false alarms.
+| Question | Evidence from the demo |
+|---|---|
+| What could stop the release? | GD-1 describes checkout failures and a missing rollback procedure. Its Critical priority leaves it outside the Blocker count. |
+| What still needs verification? | GD-2 says mobile regression tests are waiting for a build. The team has no test result yet. |
+| Did the reviewer interpret the evidence correctly? | One AI review treated the recovery requirement as uncertain. GD-1 explicitly requires a verified recovery path. The open question is whether recovery works. |
+
+That last distinction gives the team a specific correction to test. A revised prompt must catch more risks without lowering precision before it can advance to independent verification.
 
 ## 2. Solution & Features
 
@@ -56,7 +85,7 @@ Forge pins the active prompt version when an assessment starts. Workers save pro
 |---|---|
 | Project page | React, TypeScript, Forge Custom UI, Atlaskit and Atlassian Design System tokens |
 | Integration | Forge Bridge, Forge Resolver, Jira Cloud REST API |
-| Execution | Node.js 22, TypeScript, Forge Async Events, Zod |
+| Execution | Node.js 26 on Forge, TypeScript, Forge Async Events, Zod |
 | Model | Google Gemini via `@google/genai` |
 | Storage | Forge KVS for evidence, assessments, corrections, prompt versions, experiments and audit entries |
 | Testing | Vitest for backend logic and Jest for the frontend |
